@@ -10,7 +10,7 @@ class Settings(BaseSettings):
 
     app_name: str = "AgriTrust API"
     environment: str = "development"
-    database_url: str = "postgresql+psycopg://agri:agri@localhost:5432/agri_fraud"
+    database_url: str = "postgresql+psycopg://agri:agri@127.0.0.1:55432/agri_fraud"
     jwt_secret: str = "change-me"
     cors_origins: str = "http://localhost:5173"
 

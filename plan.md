@@ -126,8 +126,8 @@ batches            (id, batch_code UNIQUE, farm_id → farms, crop_type, initial
 certificates       (id, batch_id → batches, inspector_id → users, grade [A/B/C],
                     issued_at, valid_until, cert_hash CHAR(64), signature, s3_key,
                     status [VALID/REVOKED/FLAGGED])
-certificate_uploads(id, certificate_id, batch_id, cert_hash, uploaded_by, uploaded_at)
-                    -- every upload attempt is recorded, including reuse attempts
+                    -- cert_hash is NOT unique: a reused certificate is simply a second
+                    -- row with the same hash, which the CERT_REUSE rule finds
 shipments          (id, batch_id, transporter_id, from_location, to_location,
                     distance_km, shipped_at, delivered_at)
 batch_events       (id, batch_id, event_type [CREATED/STORED_IN/STORED_OUT/PICKED_UP/
@@ -151,7 +151,7 @@ audit_logs         (id BIGSERIAL, actor_id, action, entity_type, entity_id,
 
 | Feature | Where it's used |
 |---|---|
-| **Triggers** | Audit trigger on every business table; `AFTER INSERT` on `batch_events` / `certificate_uploads` runs real-time checks |
+| **Triggers** | Audit trigger on every business table; `AFTER INSERT` on `batch_events` / `certificates` runs real-time checks |
 | **Hash-chained audit log** | `row_hash = SHA256(prev_hash ‖ row data)`; `REVOKE UPDATE, DELETE` on `audit_logs`; a verify function walks the chain |
 | **JSONB + GIN index** | `fraud_flags.evidence`, `fraud_rules.threshold`, audit old/new values |
 | **Window functions** | `LAG()` for weight change; `AVG/STDDEV OVER()` for inspector z-score |
@@ -163,7 +163,7 @@ audit_logs         (id BIGSERIAL, actor_id, action, entity_type, entity_id,
 | **Constraints** | CHECKs on weights > 0, `delivered_at > shipped_at`, enums for status |
 | **Partitioning (discussion/optional)** | `batch_events` / `audit_logs` by month for scale |
 
-> **Design decision:** `cert_hash` is **not** a plain UNIQUE constraint. A reuse attempt would then fail with an error, and nothing would be recorded. Instead every upload goes into `certificate_uploads`, and the reuse is **flagged** so an analyst can investigate it.
+> **Design decision:** `cert_hash` is **not** a plain UNIQUE constraint. A reuse attempt would then fail with an error, and nothing would be recorded. Instead the duplicate certificate row is stored, and the reuse is **flagged** so an analyst can investigate it. (Phase 1 dropped the separate `certificate_uploads` table: the duplicate rows in `certificates` already record every reuse.)
 
 ### 6.3 ER diagram
 - Draw with dbdiagram.io or draw.io → export to `docs/er-diagram.png`.

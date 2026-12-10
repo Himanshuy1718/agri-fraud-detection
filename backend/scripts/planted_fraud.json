@@ -1,0 +1,187 @@
+{
+  "CERT_REUSE": [
+    {
+      "cert_hash": "db1ef19b6651ffb8e601963078bc53a3abe90e91b76840687fbe2347e57204c6",
+      "batch_ids": [
+        18,
+        48
+      ],
+      "batch_codes": [
+        "AGR-2026-00018",
+        "AGR-2026-00048"
+      ],
+      "certificate_ids": [
+        17,
+        406
+      ]
+    },
+    {
+      "cert_hash": "bab03f70c0c905a945da6324bcb7acc15cde4817b05c4e05e421ae2e030c48e1",
+      "batch_ids": [
+        132,
+        65
+      ],
+      "batch_codes": [
+        "AGR-2026-00132",
+        "AGR-2026-00065"
+      ],
+      "certificate_ids": [
+        102,
+        407
+      ]
+    },
+    {
+      "cert_hash": "a4ac89e66ea53fc972a6f3ef6b10c50c666e2331bae7ccfcdf8ee9c3905441a4",
+      "batch_ids": [
+        141,
+        186
+      ],
+      "batch_codes": [
+        "AGR-2026-00141",
+        "AGR-2026-00186"
+      ],
+      "certificate_ids": [
+        108,
+        408
+      ]
+    },
+    {
+      "cert_hash": "eb071514f8706c9cce0f98dd8793b72f7fbbfecdd97749f2d243e66f8d71e1ea",
+      "batch_ids": [
+        159,
+        232
+      ],
+      "batch_codes": [
+        "AGR-2026-00159",
+        "AGR-2026-00232"
+      ],
+      "certificate_ids": [
+        123,
+        409
+      ]
+    },
+    {
+      "cert_hash": "d3be73949726a0becaa7d9228752293d77a1b288b70edcecdd67cd509dbd5b97",
+      "batch_ids": [
+        239,
+        433
+      ],
+      "batch_codes": [
+        "AGR-2026-00239",
+        "AGR-2026-00433"
+      ],
+      "certificate_ids": [
+        188,
+        410
+      ]
+    }
+  ],
+  "DOUBLE_DELIVERY": [
+    {
+      "batch_id": 346,
+      "batch_code": "AGR-2026-00346"
+    },
+    {
+      "batch_id": 390,
+      "batch_code": "AGR-2026-00390"
+    },
+    {
+      "batch_id": 399,
+      "batch_code": "AGR-2026-00399"
+    },
+    {
+      "batch_id": 439,
+      "batch_code": "AGR-2026-00439"
+    }
+  ],
+  "IMPOSSIBLE_TRAVEL": [
+    {
+      "batch_id": 195,
+      "batch_code": "AGR-2026-00195",
+      "shipment_id": 303,
+      "distance_km": 2048.51
+    },
+    {
+      "batch_id": 287,
+      "batch_code": "AGR-2026-00287",
+      "shipment_id": 448,
+      "distance_km": 1668.95
+    },
+    {
+      "batch_id": 288,
+      "batch_code": "AGR-2026-00288",
+      "shipment_id": 450,
+      "distance_km": 2048.51
+    },
+    {
+      "batch_id": 402,
+      "batch_code": "AGR-2026-00402",
+      "shipment_id": 630,
+      "distance_km": 2060.59
+    },
+    {
+      "batch_id": 411,
+      "batch_code": "AGR-2026-00411",
+      "shipment_id": 645,
+      "distance_km": 2439.97
+    },
+    {
+      "batch_id": 436,
+      "batch_code": "AGR-2026-00436",
+      "shipment_id": 681,
+      "distance_km": 2641.6
+    }
+  ],
+  "WEIGHT_ANOMALY": [
+    {
+      "batch_id": 24,
+      "batch_code": "AGR-2026-00024"
+    },
+    {
+      "batch_id": 57,
+      "batch_code": "AGR-2026-00057"
+    },
+    {
+      "batch_id": 117,
+      "batch_code": "AGR-2026-00117"
+    },
+    {
+      "batch_id": 225,
+      "batch_code": "AGR-2026-00225"
+    },
+    {
+      "batch_id": 233,
+      "batch_code": "AGR-2026-00233"
+    },
+    {
+      "batch_id": 289,
+      "batch_code": "AGR-2026-00289"
+    },
+    {
+      "batch_id": 382,
+      "batch_code": "AGR-2026-00382"
+    },
+    {
+      "batch_id": 404,
+      "batch_code": "AGR-2026-00404"
+    }
+  ],
+  "INSPECTOR_BIAS": [
+    {
+      "inspector_id": 13,
+      "email": "inspector10@agritrust.demo"
+    }
+  ],
+  "MASS_BALANCE": [
+    {
+      "farm_id": 9,
+      "farm": "Raipur Rice Plot",
+      "crop_type": "rice"
+    },
+    {
+      "farm_id": 10,
+      "farm": "Sangli Tomato Plot",
+      "crop_type": "tomato"
+    }
+  ]
+}

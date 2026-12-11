@@ -30,5 +30,12 @@ export default defineConfig({
     globalSetup: ['tests/global-setup.js'],
     fileParallelism: false, // one database: run test files one after another
     testTimeout: 15000,
+    // npm run test:coverage -> which lines of src/ the tests run (report in coverage/)
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.js'],
+      exclude: ['src/server.js', 'src/openapi.js'],
+      reporter: ['text-summary', 'text', 'html'],
+    },
   },
 });

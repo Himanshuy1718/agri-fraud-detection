@@ -173,6 +173,25 @@ npm test
 npm run lint
 ```
 Backend tests run against a separate database, `agri_fraud_test`, recreated on every run, so your demo data is never touched.
+
+| Test file | What it proves |
+|---|---|
+| `tests/db/rules.test.js` | Every fraud rule catches its fraud **and** leaves normal data alone (positive and negative cases) |
+| `tests/db/audit.test.js`, `rls.test.js`, `schema.test.js` | Audit hash chain and tamper detection, row-level security, database constraints |
+| `tests/api/permissions.test.js` | Role-permission matrix: every protected endpoint refuses exactly the roles it should |
+| `tests/api/demo-script.test.js` | The demo script (plan.md §16) end to end, step by step |
+| `tests/api/flow.test.js`, `events.test.js`, `fraud.test.js`, `cases.test.js` | Batches, shipments, events, certificates and verification, real-time flags, case workflow |
+| `tests/api/auth.test.js`, `signup.test.js`, `password.test.js`, `rate-limit.test.js` | Login, sign-up approval, passwords and sessions, rate limits |
+
+```powershell
+cd backend
+npm run test:coverage
+```
+prints how much of `src/` the tests run (about 92% of lines) and writes an HTML report to `backend/coverage/`.
+
+**Detection report:** `npm run report` writes [docs/detection-report.md](docs/detection-report.md) (precision and recall per rule against the planted fraud). Run it after `npm run seed:reset` and `npm run scan`, so your own demo actions do not count as false alarms.
+
+**Rate limits:** login (10 tries per 15 minutes for one email from one address), sign-up (5 per hour per address) and password change (5 tries per 15 minutes) answer `429 Too Many Requests` when exceeded. Set `RATE_LIMIT=off` in `.env` to disable them while practising the demo.
 ```powershell
 cd frontend
 npm run lint
@@ -215,6 +234,6 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 3: fraud engine (6 rules + statistical anomaly score, real-time checks, daily scan, accuracy report)
 - [x] Phase 4: cases & audit (investigation workflow, decisions, audit log viewer and chain check)
 - [x] Phase 5: frontend pages (all roles, public QR verify page, fraud dashboard, case investigation, audit log)
-- [ ] Phase 6: testing
+- [x] Phase 6: testing (rule unit tests, permission matrix, demo-script test, coverage, detection report, rate limits)
 - [ ] Phase 7: deployment
 - [ ] Phase 8: docs & demo

@@ -52,6 +52,15 @@ export const MIGRATIONS = [
     downSql: `ALTER TABLE users DROP COLUMN IF EXISTS password_changed_at,
       DROP COLUMN IF EXISTS token_version, DROP COLUMN IF EXISTS must_change_password;`,
   },
+  {
+    version: '0006_buyer_events',
+    up: ['008_buyer_events.sql'],
+    downSql: `
+      DROP POLICY batch_events_insert ON batch_events;
+      CREATE POLICY batch_events_insert ON batch_events FOR INSERT
+        WITH CHECK (app_role() IN ('ADMIN', 'SYSTEM', 'WAREHOUSE', 'TRANSPORTER', 'FARMER')
+                    AND (app_role() IN ('ADMIN', 'SYSTEM') OR recorded_by = app_user_id()));`,
+  },
 ];
 
 async function runFiles(client, files) {

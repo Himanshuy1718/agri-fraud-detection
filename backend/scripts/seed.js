@@ -242,6 +242,25 @@ function buildJourney(s) {
   }
 }
 
+/**
+ * Nothing may happen in the future. The in-progress batches start in early December and
+ * can run a few days, so on an earlier date part of a journey could lie ahead of the real
+ * clock (the API would then refuse to deliver it). Such a journey is moved back as a whole:
+ * the gaps between its events stay the same, so no fraud rule is affected.
+ */
+function keepInPast(s) {
+  const limit = Date.now() - 2 * HOUR;
+  const times = [...s.events.map((e) => e[3]), ...s.legs.flatMap((l) => [l.shippedAt, l.deliveredAt])].filter((t) => t != null);
+  const shift = Math.max(...times) - limit;
+  if (shift <= 0) return;
+  s.harvest -= shift;
+  for (const e of s.events) e[3] -= shift;
+  for (const l of s.legs) {
+    l.shippedAt -= shift;
+    if (l.deliveredAt != null) l.deliveredAt -= shift;
+  }
+}
+
 /** About 80% of batches get a certificate; inspector10 is biased towards grade A. */
 function planCertificates(specs) {
   const aRate = Array.from({ length: 10 }, () => rng.uniform(0.28, 0.42));
@@ -284,6 +303,7 @@ async function main() {
     console.log('Planning data...');
     const specs = planBatches();
     specs.forEach(buildJourney);
+    specs.forEach(keepInPast);
     planCertificates(specs);
 
     await client.query('BEGIN');

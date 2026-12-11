@@ -31,6 +31,8 @@ export const config = {
   signingKeyPath: path.resolve(BACKEND_DIR, env.SIGNING_KEY_PATH || 'keys/signing_key.pem'),
   signingPrivateKey: env.SIGNING_PRIVATE_KEY || '',
   backendDir: BACKEND_DIR,
+  // Login / sign-up / password-change limits (off in the test suite, which logs in hundreds of times)
+  rateLimitEnabled: (env.RATE_LIMIT || (env.ENVIRONMENT === 'test' ? 'off' : 'on')) !== 'off',
 };
 
 config.isProduction = config.environment === 'production';

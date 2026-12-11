@@ -3,12 +3,13 @@ import { Router } from 'express';
 import { asUser, audit } from '../db.js';
 import { identity, requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
+import { loginLimit, passwordLimit, signupLimit } from '../middleware/rateLimit.js';
 import { createAccessToken, hashPassword, verifyPassword } from '../lib/security.js';
 import { schemas } from '../schemas.js';
 
 const router = Router();
 
-router.post('/auth/login', async (req, res) => {
+router.post('/auth/login', loginLimit, async (req, res) => {
   const { email, password } = schemas.login.parse(req.body);
 
   // Role NONE: before login, row-level security shows no protected rows
@@ -47,7 +48,7 @@ router.post('/auth/login', async (req, res) => {
 });
 
 // Farmers and buyers request an account; it stays PENDING until an admin approves it
-router.post('/auth/signup', async (req, res) => {
+router.post('/auth/signup', signupLimit, async (req, res) => {
   const b = schemas.signup.parse(req.body);
   const pw = await hashPassword(b.password);
   const user = await asUser({ role: 'NONE', ip: req.ip }, async (tx) => {
@@ -74,7 +75,7 @@ router.get('/auth/me', requireAuth, (req, res) => {
 
 // Any logged-in user changes their own password. The current password is required, so
 // someone at an unlocked screen cannot take over the account. All other sessions end.
-router.post('/auth/change-password', requireAuth, async (req, res) => {
+router.post('/auth/change-password', requireAuth, passwordLimit, async (req, res) => {
   const { current_password: current, new_password: next } = schemas.passwordChange.parse(req.body);
   const user = await asUser(identity(req), async (tx) => {
     // FOR UPDATE: two changes at the same moment cannot both win

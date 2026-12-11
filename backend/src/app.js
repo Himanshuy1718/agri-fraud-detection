@@ -7,8 +7,10 @@ import { config } from './config.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { buildOpenApi } from './openapi.js';
 import adminRoutes from './routes/admin.js';
+import auditRoutes from './routes/audit.js';
 import authRoutes from './routes/auth.js';
 import batchRoutes from './routes/batches.js';
+import caseRoutes from './routes/cases.js';
 import certificateRoutes from './routes/certificates.js';
 import farmRoutes from './routes/farms.js';
 import fraudRoutes from './routes/fraud.js';
@@ -32,7 +34,7 @@ export function createApp() {
   }));
 
   for (const routes of [healthRoutes, authRoutes, adminRoutes, referenceRoutes, farmRoutes,
-    batchRoutes, shipmentRoutes, certificateRoutes, verifyRoutes, fraudRoutes]) {
+    batchRoutes, shipmentRoutes, certificateRoutes, verifyRoutes, fraudRoutes, caseRoutes, auditRoutes]) {
     app.use(routes);
   }
 

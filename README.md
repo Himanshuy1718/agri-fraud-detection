@@ -102,6 +102,20 @@ Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) 
 | Certificates | `POST /certificates/generate` (system makes the PDF with QR), `POST /certificates` (upload a PDF), `GET /certificates/{id}`, `/qr`, `/file` | Inspector |
 | Verification | `GET /verify/{id}?sig=…`, `POST /verify/{id}/file` | **Public** |
 | Fraud | `GET /fraud/flags`, `/fraud/flags/{id}`, `/fraud/stats`, `/fraud/rules`, `/fraud/report`, `POST /fraud/scan`, `PATCH /fraud/rules/{code}` | Analyst (tuning rules: Admin) |
+| Cases | `POST /cases`, `GET /cases`, `GET /cases/{id}`, `PATCH /cases/{id}`, `POST /cases/{id}/notes`, `POST /cases/{id}/decision` | Analyst |
+| Audit | `GET /audit`, `GET /audit/verify`, `GET /audit/summary` | Admin |
+
+### Investigating a flag (cases)
+```
+flag NEW ──open──► case ASSIGNED ──first note──► INVESTIGATING ──decision──► CLOSED
+                                                   FRAUD:     flag CONFIRMED, certificates REVOKED, batches FLAGGED
+                                                   NOT_FRAUD: flag DISMISSED
+```
+- One case per flag; the flag row is locked while the case is opened, so two analysts cannot open it twice.
+- Only the assigned analyst (or an admin) can decide, and every decision needs a written reason.
+- With FRAUD you can choose which certificates to revoke (`revoke_certificate_ids`), e.g. only the copy and not the genuine original. A revoked certificate verifies as **INVALID**.
+- A decided flag is not raised again by the next scan unless new evidence appears.
+- `GET /cases/{id}` is the case file: evidence, each batch's journey with suspicious events marked, certificates, notes, and the case's history from the audit log.
 
 ### How fraud detection works
 Each rule is a SQL **view** in [005_fraud_engine.sql](backend/migrations/sql/005_fraud_engine.sql) that lists suspicious items with a severity, a 0–100 score and evidence (the ids and numbers involved, plus a readable summary). `fraud_raise_flag()` turns them into rows in `fraud_flags`, one per problem (a unique index on open flags prevents duplicates), and skips problems an analyst already dismissed unless the evidence changes.
@@ -173,7 +187,7 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 1: database schema, triggers, audit hash chain, RLS, seed data
 - [x] Phase 2: core backend (auth, batches, events, certificates, verification)
 - [x] Phase 3: fraud engine (6 rules + statistical anomaly score, real-time checks, daily scan, accuracy report)
-- [ ] Phase 4: cases & audit
+- [x] Phase 4: cases & audit (investigation workflow, decisions, audit log viewer and chain check)
 - [ ] Phase 5: frontend pages
 - [ ] Phase 6: testing
 - [ ] Phase 7: deployment

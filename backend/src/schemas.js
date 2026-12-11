@@ -96,6 +96,40 @@ export const schemas = {
     offset: z.coerce.number().int().min(0).default(0),
   }),
 
+  caseOpen: z.object({
+    flag_id: id,
+    assign_to_me: z.boolean().default(true),
+  }),
+
+  caseAssign: z.object({ assigned_to: id }),
+
+  caseNote: z.object({ note: z.string().trim().min(1).max(5000) }),
+
+  caseDecision: z.object({
+    decision: z.enum(['FRAUD', 'NOT_FRAUD']),
+    note: z.string().trim().min(5).max(5000), // every decision must be explained
+    // FRAUD only: which certificates to revoke (default: every certificate in the evidence)
+    revoke_certificate_ids: z.array(id).optional(),
+  }),
+
+  caseQuery: z.object({
+    status: z.enum(['OPEN', 'ASSIGNED', 'INVESTIGATING', 'CLOSED', 'ACTIVE']).optional(), // ACTIVE = not closed
+    mine: z.enum(['true', 'false']).optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+  }),
+
+  auditQuery: z.object({
+    entity_type: z.string().max(50).optional(),
+    entity_id: z.string().max(100).optional(),
+    action: z.string().max(50).optional(),
+    actor_id: id.optional(),
+    from: z.iso.datetime({ offset: true }).optional(),
+    to: z.iso.datetime({ offset: true }).optional(),
+    limit: z.coerce.number().int().min(1).max(500).default(100),
+    offset: z.coerce.number().int().min(0).default(0),
+  }),
+
   ruleUpdate: z.object({
     enabled: z.boolean().optional(),
     threshold: z.record(z.string(), z.number()).optional(),

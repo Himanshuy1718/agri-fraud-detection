@@ -88,6 +88,44 @@ const ROUTES = [
   }],
   ['post', '/fraud/scan', 'fraud', 'Run the full fraud scan now (normally a daily job)'],
   ['get', '/fraud/report', 'fraud', 'Accuracy against the planted fraud: precision and recall per rule'],
+
+  ['post', '/cases', 'cases', 'Open an investigation case from a NEW flag (analyst). Assigned to you by default', {
+    body: json(schemas.caseOpen, { flag_id: 1, assign_to_me: true }),
+  }],
+  ['get', '/cases', 'cases', 'List cases: open ones first, worst first', {
+    params: [
+      queryParam('status', { type: 'string', enum: ['ACTIVE', 'OPEN', 'ASSIGNED', 'INVESTIGATING', 'CLOSED'] }),
+      queryParam('mine', { type: 'boolean' }, 'Only cases assigned to me'),
+      queryParam('limit', { type: 'integer', default: 50 }),
+      queryParam('offset', { type: 'integer', default: 0 }),
+    ],
+  }],
+  ['get', '/cases/{id}', 'cases', 'Case file: evidence, batch journeys (suspicious events marked), certificates, notes, history', { params: [idParam()] }],
+  ['patch', '/cases/{id}', 'cases', 'Assign or reassign the case to an analyst', {
+    params: [idParam()], body: json(schemas.caseAssign, { assigned_to: 3 }),
+  }],
+  ['post', '/cases/{id}/notes', 'cases', 'Add an investigation note', {
+    params: [idParam()], body: json(schemas.caseNote, { note: 'Called the market: the batch never arrived there.' }),
+  }],
+  ['post', '/cases/{id}/decision', 'cases', 'Close the case: FRAUD revokes the certificates and flags the batches; NOT_FRAUD dismisses the flag', {
+    params: [idParam()],
+    body: json(schemas.caseDecision, { decision: 'FRAUD', note: 'Same certificate file used on two different batches.' }),
+  }],
+
+  ['get', '/audit', 'audit', 'Search the audit log, newest first (admin). Log in as admin@agritrust.demo', {
+    params: [
+      queryParam('entity_type', { type: 'string' }, 'Table name, e.g. certificates, cases, users'),
+      queryParam('entity_id', { type: 'string' }),
+      queryParam('action', { type: 'string' }, 'INSERT, UPDATE, LOGIN, LOGIN_FAILED, VERIFY, FRAUD_SCAN...'),
+      queryParam('actor_id', { type: 'integer' }),
+      queryParam('from', { type: 'string', format: 'date-time' }),
+      queryParam('to', { type: 'string', format: 'date-time' }),
+      queryParam('limit', { type: 'integer', default: 100 }),
+      queryParam('offset', { type: 'integer', default: 0 }),
+    ],
+  }],
+  ['get', '/audit/verify', 'audit', 'Check the hash chain: has anyone tampered with the audit log?'],
+  ['get', '/audit/summary', 'audit', 'Audit entries counted by table and action'],
 ];
 
 export function buildOpenApi() {

@@ -62,6 +62,11 @@ export function qrToken(certId, batchId, issuedUs) {
   return sign(`qr|${certId}|${batchId}|${issuedUs}`).slice(0, 22);
 }
 
+/** Token in a lot's QR link (same idea as qrToken): proves our server made that QR code. */
+export function lotToken(lotId, batchCode) {
+  return sign(`lot|${lotId}|${batchCode}`).slice(0, 22);
+}
+
 export function publicKeyPem() {
   return crypto.createPublicKey(privateKey()).export({ type: 'spki', format: 'pem' });
 }

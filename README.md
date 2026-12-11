@@ -79,6 +79,7 @@ Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) 
 | `npm run seed:reset` | roll back, re-apply, and load demo data |
 | `npm run scan` | fraud scan: run every rule over all data and raise flags (the daily job) |
 | `npm run evaluate` | accuracy report: precision / recall against the planted fraud |
+| `npm run bench` | performance study: plain vs indexed vs partitioned table, writes `docs/performance-report.md` |
 | `npm test` | all tests (on a separate `agri_fraud_test` database) |
 | `npm run lint` | ESLint |
 
@@ -123,14 +124,24 @@ Each rule is a SQL **view** in [005_fraud_engine.sql](backend/migrations/sql/005
 | Rule | Catches | Severity |
 |---|---|---|
 | CERT_REUSE | the same certificate file (SHA-256) on more than one batch | HIGH |
-| DOUBLE_DELIVERY | a batch delivered or sold twice | HIGH |
+| DOUBLE_DELIVERY | a batch delivered twice | HIGH |
+| OVERSOLD | more kg sold from a batch or lot than it weighed (2% tolerance; HIGH above 10%) | MED / HIGH |
 | MASS_BALANCE | a farm producing more of a crop in a year than area × max yield | HIGH |
 | IMPOSSIBLE_TRAVEL | a delivery faster than 80 km/h on average (HIGH if under half the minimum time) | MED / HIGH |
 | WEIGHT_ANOMALY | a weight change between weighings beyond the crop's limits (window function `LAG`) | MED |
 | INSPECTOR_BIAS | an inspector whose grade-A rate has a z-score above 2 | MED |
 | ML_ANOMALY | statistical outlier: shipment speed and weight change far from normal (z-score distance above 3) | LOW, not shown to buyers |
 
-The rules run **in real time** after the action that can trigger them (the API response includes `fraud_flags`), and all together in the **daily scan**. Thresholds live in `fraud_rules.threshold`, so an admin can tune them without code changes. On the demo data the engine catches all 26 planted cases with no false alarms (`npm run evaluate`). The data is synthetic and the planted fraud is clear-cut, so real-world accuracy would be lower.
+The rules run **in real time** after the action that can trigger them (the API response includes `fraud_flags`), and all together in the **daily scan**. Thresholds live in `fraud_rules.threshold`, so an admin can tune them without code changes. On the demo data the engine catches all 30 planted cases with no false alarms (`npm run evaluate`). The data is synthetic and the planted fraud is clear-cut, so real-world accuracy would be lower.
+
+### Partial sales, trace and recall, live alerts
+**Partial sales.** A buyer buys some or all of a delivered batch (`POST /batches/{id}/sales`). Each purchase becomes a **lot**: a child batch (`AGR-2026-00439-1`) with its own QR code, which the buyer can sell on in turn (`-1-1`). The `batch_stock` view gives each batch's weighed, sold and remaining kg. Selling more than a batch held is **recorded and flagged** (OVERSOLD), the same "record, don't refuse" idea as certificate reuse, because that is how cheap produce gets mixed in under one certificate.
+
+**Trace and recall.** Recursive queries (`WITH RECURSIVE` in [010_trace_recall.sql](backend/migrations/sql/010_trace_recall.sql)) walk the lot tree in both directions. `batch_descendants()` lists everything made from a harvest; `batch_ancestors()` walks a lot back to its farm. An analyst can recall any batch or lot: the recall covers everything below it, buyers holding those lots are notified, and every certificate or lot QR scan of that produce shows **INVALID: RECALLED**.
+
+**Live alerts.** Database triggers call `pg_notify` when a HIGH flag is raised or a notification is created ([011_notifications.sql](backend/migrations/sql/011_notifications.sql)). The API holds one `LISTEN` connection and forwards each event over Server-Sent Events (`GET /live`) to the right people: new HIGH flags to analysts (the dashboard refreshes by itself), recalls and revoked certificates to the buyers who hold that produce (the bell in the top bar). The notifications are written by triggers in the same transaction as the recall or revocation, so none can be lost.
+
+**Performance study.** `npm run bench` loads 300,000 events into a plain, an indexed and a monthly-partitioned table and compares three typical queries with `EXPLAIN ANALYZE`, plus archiving a month (`DELETE` vs `DETACH PARTITION`). Results: [docs/performance-report.md](docs/performance-report.md).
 
 ### 5. Frontend
 ```powershell
@@ -147,8 +158,10 @@ App: http://localhost:5173 (the API must be running on port 8001). The login pag
 | `/inspector` | inspector | Issue certificates (generated PDF with QR, or upload), open PDF and QR |
 | `/transporter` | transporter | Start shipments and record deliveries (distance and speed calculated) |
 | `/warehouse` | warehouse | Weigh batches in and out of storage |
-| `/buyer` | buyer | Verify, then record the purchase |
-| `/batches/{id}` | logged in | Batch details, journey, shipments, certificates (and flags for analysts) |
+| `/buyer` | buyer | Verify, then buy some or all of a batch; my purchases with lot QR codes |
+| `/lot/{id}` | **public** | What a lot's QR code opens: chain back to the farm, certificates, recall warning |
+| `/batches/{id}` | logged in | Batch or lot: stock (weighed / sold / left), journey, shipments, sales and lots, certificates (and flags for analysts) |
+| `/batches/{id}/trace`, `/recalls` | analyst | Lot tree, who holds what, issue a recall; list of recalls |
 | `/fraud` | analyst | Dashboard: open flags by severity and rule, daily trend, flag list with filters, run a scan |
 | `/cases`, `/cases/{id}` | analyst | Case file: evidence, journeys with suspicious steps in red, notes, assignment, decision |
 | `/signup` | **public** | Farmers and buyers request an account |
@@ -182,6 +195,7 @@ Backend tests run against a separate database, `agri_fraud_test`, recreated on e
 | `tests/api/demo-script.test.js` | The demo script (plan.md §16) end to end, step by step |
 | `tests/api/flow.test.js`, `events.test.js`, `fraud.test.js`, `cases.test.js` | Batches, shipments, events, certificates and verification, real-time flags, case workflow |
 | `tests/api/auth.test.js`, `signup.test.js`, `password.test.js`, `rate-limit.test.js` | Login, sign-up approval, passwords and sessions, rate limits |
+| `tests/api/sales.test.js`, `trace.test.js`, `live.test.js` | Partial sales and lots, OVERSOLD, trace and recall, lot verification, live stream and notifications |
 
 ```powershell
 cd backend
@@ -214,6 +228,10 @@ The SQL lives in readable files under [backend/migrations/sql](backend/migration
 - **[002_audit.sql](backend/migrations/sql/002_audit.sql):** tamper-evident audit log: triggers on every table, SHA-256 hash chain, append-only protection, advisory lock against concurrent forks, `audit_verify_chain()`
 - **[003_security.sql](backend/migrations/sql/003_security.sql):** `app_user` role, least-privilege grants, Row-Level Security policies, dashboard materialized view
 - **[004_batch_code_seq.sql](backend/migrations/sql/004_batch_code_seq.sql):** sequence for unique batch codes
+- **[005_fraud_engine.sql](backend/migrations/sql/005_fraud_engine.sql):** fraud rules as views, window functions, flag deduplication
+- **[009_sales.sql](backend/migrations/sql/009_sales.sql):** sales, lots (self-referencing `parent_batch_id`), `batch_stock` view, OVERSOLD rule
+- **[010_trace_recall.sql](backend/migrations/sql/010_trace_recall.sql):** recursive CTE functions for the lot tree, recalls
+- **[011_notifications.sql](backend/migrations/sql/011_notifications.sql):** notification triggers (`SECURITY DEFINER`), `pg_notify` for live alerts
 
 Check the audit chain at any time:
 ```powershell
@@ -235,5 +253,6 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 4: cases & audit (investigation workflow, decisions, audit log viewer and chain check)
 - [x] Phase 5: frontend pages (all roles, public QR verify page, fraud dashboard, case investigation, audit log)
 - [x] Phase 6: testing (rule unit tests, permission matrix, demo-script test, coverage, detection report, rate limits)
+- [x] Extras: partial sales and lots, OVERSOLD rule, trace and recall (recursive queries), live alerts (LISTEN/NOTIFY + SSE), performance study (partitioning)
 - [ ] Phase 7: deployment
 - [ ] Phase 8: docs & demo

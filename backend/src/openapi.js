@@ -49,12 +49,28 @@ const ROUTES = [
   ['get', '/batches', 'batches', 'List batches (filtered by RLS)', {
     params: [queryParam('status', { type: 'string' }), queryParam('crop_type', { type: 'string' }),
       queryParam('farm_id', { type: 'integer' }), queryParam('q', { type: 'string' }, 'Search batch code'),
+      queryParam('include_lots', { type: 'boolean' }, 'Also list lots bought from batches (hidden by default)'),
       queryParam('limit', { type: 'integer', default: 50 }), queryParam('offset', { type: 'integer', default: 0 })],
   }],
   ['post', '/batches', 'batches', 'Create a batch (farmer)', { body: json(schemas.batchCreate) }],
-  ['get', '/batches/{id}', 'batches', 'Batch details with full journey', { params: [idParam()] }],
-  ['post', '/batches/{id}/events', 'batches', 'Record an event (warehouse: STORED_IN/OUT, transporter: PICKED_UP, buyer: SOLD)',
+  ['get', '/batches/{id}', 'batches', 'Batch details: journey, stock (weighed / sold / left), sales, parent and lots, recall', { params: [idParam()] }],
+  ['post', '/batches/{id}/events', 'batches', 'Record an event (warehouse: STORED_IN/OUT, transporter: PICKED_UP)',
     { params: [idParam()], body: json(schemas.eventCreate) }],
+  ['get', '/batches/{id}/qr', 'batches', 'QR code PNG for a batch or lot (opens the public lot page)', { params: [idParam()] }],
+
+  ['post', '/batches/{id}/sales', 'sales', 'Buy some or all of a delivered batch or lot (buyer). Creates a lot of your own; selling more than the batch held raises OVERSOLD',
+    { params: [idParam()], body: json(schemas.saleCreate, { quantity_kg: 500, location_id: 14, note: 'For my Dadar shop' }) }],
+  ['get', '/sales/mine', 'sales', 'My purchases and the lots they became (buyer)'],
+
+  ['get', '/batches/{id}/trace', 'trace & recall', 'Tree of every lot made from the harvest, and who holds them (analyst)', { params: [idParam()] }],
+  ['post', '/batches/{id}/recall', 'trace & recall', 'Recall a batch or lot and everything made from it; holders are notified (analyst)',
+    { params: [idParam()], body: json(schemas.recallCreate, { reason: 'Lab test found pesticide residue above the legal limit' }) }],
+  ['get', '/recalls', 'trace & recall', 'All recalls (analyst)'],
+
+  ['get', '/live', 'live', 'Server-Sent Events stream: HIGH fraud flags (analysts) and your notifications. Swagger cannot show a stream; use curl -N'],
+  ['get', '/notifications', 'live', 'Your notifications (recalls, revoked certificates of produce you bought)'],
+  ['post', '/notifications/read-all', 'live', 'Mark all your notifications read'],
+  ['post', '/notifications/{id}/read', 'live', 'Mark one notification read', { params: [idParam()] }],
 
   ['get', '/shipments', 'shipments', 'List shipments (transporters see their own)', { params: [queryParam('open_only', { type: 'boolean' })] }],
   ['post', '/shipments', 'shipments', 'Start a shipment (transporter)', { body: json(schemas.shipmentCreate) }],
@@ -74,6 +90,8 @@ const ROUTES = [
 
   ['get', '/verify/{id}', 'public verification', 'Verify a certificate (what the QR code opens)',
     { public: true, params: [idParam(), queryParam('sig', { type: 'string' }, 'Token from the QR link')] }],
+  ['get', '/verify/lot/{id}', 'public verification', 'Verify a lot (what a lot QR code opens): chain back to the farm, certificates, recalls',
+    { public: true, params: [idParam(), queryParam('sig', { type: 'string' }, 'Token from the lot QR link')] }],
   ['post', '/verify/{id}/file', 'public verification', 'Verify AND check that your PDF copy is the original', {
     public: true, params: [idParam(), queryParam('sig', { type: 'string' })], body: multipart({ file: pdf }, ['file']),
   }],
@@ -155,7 +173,7 @@ export function buildOpenApi() {
     openapi: '3.0.3',
     info: {
       title: 'AgriTrust API',
-      version: '0.2.0',
+      version: '0.3.0',
       description:
         'Certificate fraud detection & investigation platform (ADBMS Project 6).\n\n'
         + '1. Call **POST /auth/login** with a demo account, e.g. `inspector1@agritrust.demo` / `demo1234`.\n'

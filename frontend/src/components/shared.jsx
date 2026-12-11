@@ -4,16 +4,18 @@ import { Link } from 'react-router-dom'
 import { api, qs } from '../api/client'
 import { Alert, Button, Field, Input, StatusBadge, cap, fmtKg, useLoad } from './ui'
 
-/** Search a batch by code and pick it. Optional status filter (e.g. only DELIVERED batches). */
-export function BatchPicker({ value, onChange, status, label = 'Batch' }) {
+/** Search a batch by code and pick it. Optional status filter (e.g. only DELIVERED batches);
+ *  includeLots also lists lots bought from batches (they can be sold on). */
+export function BatchPicker({ value, onChange, status, includeLots = false, label = 'Batch' }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState([])
   useEffect(() => {
     const t = setTimeout(() => {
-      api.get(`/batches${qs({ q, status, limit: 8 })}`).then((r) => setResults(r.items)).catch(() => setResults([]))
+      api.get(`/batches${qs({ q, status, include_lots: includeLots || undefined, limit: 8 })}`)
+        .then((r) => setResults(r.items)).catch(() => setResults([]))
     }, 250) // wait until the user stops typing
     return () => clearTimeout(t)
-  }, [q, status])
+  }, [q, status, includeLots])
 
   if (value) {
     return (
@@ -39,7 +41,10 @@ export function BatchPicker({ value, onChange, status, label = 'Batch' }) {
             onClick={() => onChange(b)}
             className="flex w-full items-center justify-between gap-2 border-b border-slate-100 px-3 py-1.5 text-left text-sm last:border-0 hover:bg-slate-50"
           >
-            <span><span className="font-medium">{b.batch_code}</span> · {cap(b.crop_type)} · {fmtKg(b.initial_weight_kg)}</span>
+            <span>
+              <span className="font-medium">{b.batch_code}</span> · {cap(b.crop_type)} · {fmtKg(b.initial_weight_kg)}
+              {includeLots && b.remaining_kg != null && <span className="text-slate-500"> · {fmtKg(b.remaining_kg)} left</span>}
+            </span>
             <StatusBadge value={b.status} />
           </button>
         ))}
@@ -67,6 +72,23 @@ export function CertificateFiles({ certId, hasPdf = true }) {
         <Button variant="secondary" onClick={toggleQr}>{qr ? 'Hide QR' : 'Show QR'}</Button>
       </div>
       {qr && <img src={qr} alt="Certificate QR code" className="h-40 w-40 rounded border border-slate-200" />}
+      {error && <p className="text-xs text-red-700">{error}</p>}
+    </div>
+  )
+}
+
+/** QR code for a lot (or batch): opens the public lot page that shows where it came from. */
+export function LotQr({ batchId, label = 'Lot QR' }) {
+  const [qr, setQr] = useState(null)
+  const [error, setError] = useState(null)
+  const toggle = async () => {
+    if (qr) { setQr(null); return }
+    try { setQr(await api.fileUrl(`/batches/${batchId}/qr`)) } catch (err) { setError(err.message) }
+  }
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" onClick={toggle}>{qr ? 'Hide QR' : label}</Button>
+      {qr && <img src={qr} alt="Lot QR code" className="h-40 w-40 rounded border border-slate-200" />}
       {error && <p className="text-xs text-red-700">{error}</p>}
     </div>
   )

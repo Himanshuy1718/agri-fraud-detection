@@ -61,6 +61,21 @@ export const MIGRATIONS = [
         WITH CHECK (app_role() IN ('ADMIN', 'SYSTEM', 'WAREHOUSE', 'TRANSPORTER', 'FARMER')
                     AND (app_role() IN ('ADMIN', 'SYSTEM') OR recorded_by = app_user_id()));`,
   },
+  {
+    version: '0007_sales',
+    up: ['009_sales.sql'],
+    down: ['009_sales_down.sql'],
+  },
+  {
+    version: '0008_trace_recall',
+    up: ['010_trace_recall.sql'],
+    down: ['010_trace_recall_down.sql'],
+  },
+  {
+    version: '0009_notifications',
+    up: ['011_notifications.sql'],
+    down: ['011_notifications_down.sql'],
+  },
 ];
 
 async function runFiles(client, files) {

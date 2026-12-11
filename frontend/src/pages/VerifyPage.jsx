@@ -14,12 +14,12 @@ const VERDICT = {
   INVALID: { icon: '✕', title: 'Do not trust this certificate', text: 'The certificate is forged, altered, revoked or expired.', style: 'border-red-300 bg-red-50 text-red-900', ring: 'bg-red-600' },
 }
 
-/** Accepts a full verify link (from a QR code) and returns { id, sig }. */
+/** Accepts a full link from a QR code: a certificate (/verify/1) or a lot (/lot/1). */
 function parseLink(text) {
   try {
     const url = new URL(text.trim())
-    const m = url.pathname.match(/\/verify\/(\d+)/)
-    if (m) return { id: m[1], sig: url.searchParams.get('sig') ?? '' }
+    const m = url.pathname.match(/\/(verify|lot)\/(\d+)/)
+    if (m) return { path: m[1], id: m[2], sig: url.searchParams.get('sig') ?? '' }
   } catch { /* not a URL */ }
   return null
 }
@@ -130,7 +130,7 @@ export default function VerifyPage() {
 
   const open = useCallback((text) => {
     const parsed = parseLink(text)
-    if (parsed) navigate(`/verify/${parsed.id}?sig=${encodeURIComponent(parsed.sig)}`)
+    if (parsed) navigate(`/${parsed.path}/${parsed.id}?sig=${encodeURIComponent(parsed.sig)}`)
     else setState({ loading: false, data: null, error: 'That is not an AgriTrust certificate link.' })
   }, [navigate])
 

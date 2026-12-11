@@ -9,19 +9,20 @@ import {
   checkNotBeforeLastEvent, checkNotFuture, lockBatch,
 } from '../services/batches.js';
 import { checkRealtime } from '../services/fraudEngine.js';
+import { recallOf } from '../services/lineage.js';
+import { batchSales, myPurchases, recordSale } from '../services/sales.js';
 
 const router = Router();
 router.use('/batches', requireAuth);
 
-// Which manual events each role may record (shipments have their own endpoints)
+// Which manual events each role may record (shipments and sales have their own endpoints)
 const EVENTS_BY_ROLE = {
   WAREHOUSE: ['STORED_IN', 'STORED_OUT'],
   TRANSPORTER: ['PICKED_UP'],
-  BUYER: ['SOLD'],
-  ADMIN: ['STORED_IN', 'STORED_OUT', 'PICKED_UP', 'SOLD'],
+  ADMIN: ['STORED_IN', 'STORED_OUT', 'PICKED_UP'],
 };
 // How an event changes the batch status
-const STATUS_AFTER = { STORED_IN: 'IN_STORAGE', SOLD: 'SOLD' };
+const STATUS_AFTER = { STORED_IN: 'IN_STORAGE' };
 
 async function batchDetail(tx, batchId) {
   const batch = await batchSummary(tx, batchId);
@@ -31,6 +32,15 @@ async function batchDetail(tx, batchId) {
     timeline: await batchTimeline(tx, batchId),
     shipments: await batchShipments(tx, batchId),
     certificates: await batchCertificates(tx, batchId),
+    sales: await batchSales(tx, batchId),
+    recall: await recallOf(tx, batchId), // on this batch or on the batch it came from
+    // the batch this lot was bought from, and the lots bought from this batch
+    parent: batch.parent_batch_id
+      ? await tx.one('SELECT id, batch_code FROM batches WHERE id = $1', [batch.parent_batch_id]) : null,
+    lots: await tx.all(
+      `SELECT b.id, b.batch_code, b.initial_weight_kg, b.status, st.remaining_kg
+       FROM batches b LEFT JOIN batch_stock st ON st.batch_id = b.id
+       WHERE b.parent_batch_id = $1 ORDER BY b.id`, [batchId]),
   };
 }
 
@@ -41,11 +51,12 @@ router.get('/batches', async (req, res) => {
     WHERE ($1::batch_status IS NULL OR b.status = $1::batch_status)
       AND ($2::text IS NULL OR b.crop_type = $2)
       AND ($3::bigint IS NULL OR b.farm_id = $3)
-      AND ($4::text IS NULL OR b.batch_code ILIKE '%' || $4 || '%')`;
-  const params = [q.status ?? null, q.crop_type ?? null, q.farm_id ?? null, q.q ?? null];
+      AND ($4::text IS NULL OR b.batch_code ILIKE '%' || $4 || '%')
+      AND ($5 OR b.parent_batch_id IS NULL)`; // lots bought from a batch: only when asked for
+  const params = [q.status ?? null, q.crop_type ?? null, q.farm_id ?? null, q.q ?? null, q.include_lots];
   const result = await asUser(identity(req), async (tx) => ({
     total: await tx.value(`SELECT count(*) FROM batches b ${where}`, params),
-    items: await tx.all(`${BATCH_SQL} ${where} ORDER BY b.created_at DESC, b.id DESC LIMIT $5 OFFSET $6`,
+    items: await tx.all(`${BATCH_SQL} ${where} ORDER BY b.created_at DESC, b.id DESC LIMIT $6 OFFSET $7`,
       [...params, q.limit, q.offset]),
   }));
   res.json(result);
@@ -97,7 +108,7 @@ router.post('/batches/:id/events', async (req, res) => {
   }
   const when = b.event_time ?? new Date();
   checkNotFuture(when);
-  if (b.event_type !== 'SOLD' && b.weight_kg == null) throw new HttpError(422, 'weight_kg is required for this event');
+  if (b.weight_kg == null) throw new HttpError(422, 'weight_kg is required for this event');
 
   const event = await asUser(identity(req), async (tx) => {
     if (!(await lockBatch(tx, batchId))) throw new HttpError(404, 'Batch not found');
@@ -113,11 +124,23 @@ router.post('/batches/:id/events', async (req, res) => {
     if (STATUS_AFTER[b.event_type]) {
       await tx.query('UPDATE batches SET status = $1::batch_status WHERE id = $2', [STATUS_AFTER[b.event_type], batchId]);
     }
-    // Real-time fraud check: sold twice? weight changed too much since the last weighing?
+    // Real-time fraud check: weight changed too much since the last weighing?
     const fraudFlags = await checkRealtime(tx, 'eventRecorded', { batchId });
     return { ...row, fraud_flags: fraudFlags };
   });
   res.status(201).json(event);
+});
+
+// Buyer: buy some or all of a delivered batch. The portion becomes a lot of its own.
+router.post('/batches/:id/sales', requireRoles('BUYER'), async (req, res) => {
+  const batchId = schemas.idParam.parse(req.params.id);
+  const input = schemas.saleCreate.parse(req.body);
+  res.status(201).json(await asUser(identity(req), (tx) => recordSale(tx, req.user, batchId, input)));
+});
+
+// Buyer: my purchases and the lots they became
+router.get('/sales/mine', requireAuth, requireRoles('BUYER'), async (req, res) => {
+  res.json(await asUser(identity(req), (tx) => myPurchases(tx, req.user.id)));
 });
 
 export default router;

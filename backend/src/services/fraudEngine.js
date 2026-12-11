@@ -14,6 +14,7 @@ export const RULE_VIEWS = {
   WEIGHT_ANOMALY: 'fraud_candidates_weight_anomaly',
   INSPECTOR_BIAS: 'fraud_candidates_inspector_bias',
   MASS_BALANCE: 'fraud_candidates_mass_balance',
+  OVERSOLD: 'fraud_candidates_oversold',
   ML_ANOMALY: 'fraud_candidates_statistical',
 };
 
@@ -61,7 +62,8 @@ export async function runRules(tx, { codes = Object.keys(RULE_VIEWS), source, ba
 export const REALTIME_RULES = {
   certificateIssued: ['CERT_REUSE', 'INSPECTOR_BIAS'],
   batchCreated: ['MASS_BALANCE'],
-  eventRecorded: ['DOUBLE_DELIVERY', 'WEIGHT_ANOMALY'],
+  eventRecorded: ['WEIGHT_ANOMALY'],
+  saleRecorded: ['OVERSOLD'],
   shipmentDelivered: ['IMPOSSIBLE_TRAVEL', 'WEIGHT_ANOMALY', 'DOUBLE_DELIVERY'],
 };
 

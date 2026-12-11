@@ -74,8 +74,19 @@ export const schemas = {
     harvest_date: z.iso.date(),
   }),
 
+  saleCreate: z.object({
+    quantity_kg: weight.nullish(), // default: everything that is left
+    location_id: id,
+    sold_at: when.nullish(), // default: now
+    note: z.string().max(500).nullish(),
+  }),
+
+  recallCreate: z.object({
+    reason: z.string().trim().min(10, 'Explain the reason (at least 10 characters)').max(500),
+  }),
+
   eventCreate: z.object({
-    event_type: z.enum(['STORED_IN', 'STORED_OUT', 'PICKED_UP', 'SOLD']),
+    event_type: z.enum(['STORED_IN', 'STORED_OUT', 'PICKED_UP']), // purchases: POST /batches/:id/sales
     location_id: id,
     weight_kg: weight.nullish(),
     event_time: when.nullish(), // default: now
@@ -107,6 +118,7 @@ export const schemas = {
     crop_type: z.string().max(50).optional(),
     farm_id: id.optional(),
     q: z.string().max(50).optional(),
+    include_lots: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     limit: z.coerce.number().int().min(1).max(200).default(50),
     offset: z.coerce.number().int().min(0).default(0),
   }),

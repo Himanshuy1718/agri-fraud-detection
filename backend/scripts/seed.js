@@ -87,6 +87,7 @@ const N_IMPOSSIBLE_TRAVEL = 6;
 const N_WEIGHT_ANOMALY = 8;
 const N_DOUBLE_DELIVERY = 4;
 const N_CERT_REUSE = 5;
+const N_OVERSOLD = 4;
 
 // ------------------------------------------------------------ seeded random numbers
 // mulberry32: a tiny deterministic generator (Math.random cannot be seeded)
@@ -163,10 +164,11 @@ function planBatches() {
 
   // Pick separate sets of completed normal batches to carry planted fraud
   const pool = specs.filter((s) => s.stage === 'completed' && s.farm < NORMAL_FARMS);
-  const picks = rng.sample(pool, N_IMPOSSIBLE_TRAVEL + N_WEIGHT_ANOMALY + N_DOUBLE_DELIVERY + 2 * N_CERT_REUSE);
+  const picks = rng.sample(pool, N_IMPOSSIBLE_TRAVEL + N_WEIGHT_ANOMALY + N_DOUBLE_DELIVERY + 2 * N_CERT_REUSE + N_OVERSOLD);
   let next = 0;
   for (const [tag, count] of [['IMPOSSIBLE_TRAVEL', N_IMPOSSIBLE_TRAVEL], ['WEIGHT_ANOMALY', N_WEIGHT_ANOMALY],
-    ['DOUBLE_DELIVERY', N_DOUBLE_DELIVERY], ['CERT_REUSE_SOURCE', N_CERT_REUSE], ['CERT_REUSE_TARGET', N_CERT_REUSE]]) {
+    ['DOUBLE_DELIVERY', N_DOUBLE_DELIVERY], ['CERT_REUSE_SOURCE', N_CERT_REUSE], ['CERT_REUSE_TARGET', N_CERT_REUSE],
+    ['OVERSOLD', N_OVERSOLD]]) {
     for (let n = 0; n < count; n++) picks[next++].tags.add(tag);
   }
   return specs;
@@ -187,6 +189,36 @@ function addLeg(s, from, to, t, weight, fast = false) {
   s.events.push(['PICKED_UP', from, weight, pickup, ['transporter', transporter], legNo]);
   s.events.push(['SHIPPED', from, null, shipped, ['transporter', transporter], legNo]);
   return leg;
+}
+
+/** Split a total into n parts (multiples of 10 kg; the last part takes the rest). */
+function splitInto(total, n) {
+  const cuts = Array.from({ length: n }, () => rng.uniform(0.5, 1.5));
+  const sum = cuts.reduce((a, b) => a + b, 0);
+  const parts = cuts.map((c) => Math.floor((total * c) / sum / 10) * 10);
+  parts[n - 1] = round2(total - parts.slice(0, -1).reduce((a, b) => a + b, 0));
+  return parts;
+}
+
+/**
+ * Purchases at the market. Most batches go to one buyer; some are split between two or
+ * three buyers; some are only partly sold. Planted OVERSOLD batches "sell" 35-80% more
+ * than they weighed: produce from elsewhere sold under this batch's name.
+ */
+function planSales(s, weight, t, mktLoc) {
+  const r = rng.random();
+  let parts;
+  if (s.tags.has('OVERSOLD')) parts = splitInto(weight * rng.uniform(1.35, 1.8), rng.choice([2, 3]));
+  else if (r < 0.6) parts = [weight];
+  else if (r < 0.85) parts = splitInto(weight, rng.choice([2, 3]));
+  else parts = splitInto(weight * rng.uniform(0.4, 0.85), rng.choice([1, 2]));
+  let at = t;
+  for (const kg of parts) {
+    at += rng.uniform(2, 30) * HOUR;
+    s.events.push(['SOLD', mktLoc, null, at, ['buyer', rng.randrange(3)], null, { kg }]);
+  }
+  const sold = parts.reduce((a, b) => a + b, 0);
+  s.status = sold >= weight * 0.995 ? 'SOLD' : 'DELIVERED';
 }
 
 /** Fill in a batch's shipments (legs) and events according to its stage and fraud tags. */
@@ -230,10 +262,7 @@ function buildJourney(s) {
   s.events.push(['DELIVERED', mktLoc, w, t, ['transporter', leg.transporter], s.legs.length - 1]);
   s.status = 'DELIVERED';
 
-  if (rng.random() < 0.7) {
-    s.events.push(['SOLD', mktLoc, null, t + rng.uniform(2, 30) * HOUR, ['buyer', rng.randrange(3)], null]);
-    s.status = 'SOLD';
-  }
+  if (s.tags.has('OVERSOLD') || rng.random() < 0.7) planSales(s, w, t, mktLoc);
   if (s.tags.has('DOUBLE_DELIVERY')) {
     // The same batch "delivered" again to another market a few days later
     const other = rng.choice(MARKETS.map((_, i) => i).filter((i) => i !== market));
@@ -393,12 +422,52 @@ async function main() {
           [s.id, uid(['transporter', leg.transporter]), lid(leg.from), lid(leg.to), leg.distance,
             ts(leg.shippedAt), ts(leg.deliveredAt), ts(leg.shippedAt)]));
       }
-      for (const [type, loc, weight, when, who, legNo] of s.events) {
-        await client.query(
+      s.saleRows = [];
+      for (const [type, loc, weight, when, who, legNo, sale] of s.events) {
+        const eventId = await insert(
           `INSERT INTO batch_events (batch_id, event_type, location_id, weight_kg, event_time, recorded_by,
-                                     shipment_id, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [s.id, type, lid(loc), weight, ts(when), uid(who), legNo == null ? null : s.shipmentIds[legNo], ts(when)]);
+                                     shipment_id, note, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [s.id, type, lid(loc), weight, ts(when), uid(who), legNo == null ? null : s.shipmentIds[legNo],
+            sale ? `${sale.kg} kg bought` : null, ts(when)]);
+        if (sale) s.saleRows.push({ kg: sale.kg, when, who, loc, eventId });
+      }
+    }
+
+    // Each purchase becomes a lot of its own (a child batch). Some lots bought by buyer1,
+    // the wholesaler, are partly sold on to the other two buyers (retailers), so lots form
+    // trees two levels deep for trace and recall.
+    console.log('Inserting sales and the lots they became...');
+    const insertSale = async (parent, sale, n) => {
+      const code = `${parent.code}-${n}`;
+      const lotId = await insert(
+        `INSERT INTO batches (batch_code, farm_id, crop_type, initial_weight_kg, harvest_date, status, created_by,
+                              created_at, parent_batch_id)
+         VALUES ($1, $2, $3, $4, $5, 'DELIVERED', $6, $7, $8)`,
+        [code, parent.farmId, parent.crop, sale.kg, parent.harvestDate, uid(sale.who), ts(sale.when), parent.id]);
+      await client.query(
+        `INSERT INTO batch_events (batch_id, event_type, location_id, weight_kg, event_time, recorded_by, note, created_at)
+         VALUES ($1, 'CREATED', $2, $3, $4, $5, $6, $4)`,
+        [lotId, lid(sale.loc), sale.kg, ts(sale.when), uid(sale.who), `Lot bought from ${parent.code}`]);
+      await client.query(
+        `INSERT INTO sales (batch_id, buyer_id, quantity_kg, location_id, sold_at, event_id, lot_batch_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $5)`,
+        [parent.id, uid(sale.who), sale.kg, lid(sale.loc), ts(sale.when), sale.eventId, lotId]);
+      return { id: lotId, code };
+    };
+    for (const s of specs) {
+      const parent = { id: s.id, code: s.code, farmId: farmIds[s.farm], crop: s.crop,
+        harvestDate: new Date(s.harvest).toISOString().slice(0, 10) };
+      for (const [i, sale] of s.saleRows.entries()) {
+        const lot = await insertSale(parent, sale, i + 1);
+        const resaleAt = sale.when + rng.uniform(1, 3) * DAY;
+        if (sale.who[1] !== 0 || s.tags.has('OVERSOLD') || rng.random() >= 0.3 || resaleAt > Date.now() - 2 * HOUR) continue;
+        const kg = Math.floor((sale.kg * rng.uniform(0.3, 0.6)) / 10) * 10;
+        const retailer = ['buyer', 1 + rng.randrange(2)];
+        const eventId = await insert(
+          `INSERT INTO batch_events (batch_id, event_type, location_id, event_time, recorded_by, note, created_at)
+           VALUES ($1, 'SOLD', $2, $3, $4, $5, $3)`, [lot.id, lid(sale.loc), ts(resaleAt), uid(retailer), `${kg} kg bought`]);
+        await insertSale({ ...parent, id: lot.id, code: lot.code }, { kg, when: resaleAt, who: retailer, loc: sale.loc, eventId }, 1);
       }
     }
 
@@ -452,6 +521,9 @@ async function main() {
       MASS_BALANCE: Object.entries(MASS_BALANCE_FARMS).map(([f, [crop]]) => ({
         farm_id: farmIds[f], farm: FARMS[f][0], crop_type: crop,
       })),
+      OVERSOLD: tagged('OVERSOLD').map((s) => ({
+        batch_id: s.id, batch_code: s.code, sold_kg: round2(s.saleRows.reduce((a, x) => a + x.kg, 0)),
+      })),
     };
     await fs.writeFile(OUT_FILE, `${JSON.stringify(truth, null, 2)}\n`);
 
@@ -468,7 +540,7 @@ async function main() {
     await fs.writeFile(DEMO_FILE, `${lines.join('\n')}\n`);
 
     console.log('\nDone.');
-    console.log(`  users: ${demoRows.length}   batches: ${specs.length}   shipments: ${await count('shipments')}   `
+    console.log(`  users: ${demoRows.length}   batches: ${specs.length} (+ ${await count('batches') - specs.length} lots from sales)   sales: ${await count('sales')}   shipments: ${await count('shipments')}   `
       + `events: ${await count('batch_events')}   certificates: ${certs.length}   audit rows: ${await count('audit_logs')}`);
     console.log('  planted fraud written to scripts/planted_fraud.json');
     console.log(`  demo login: any user above with password '${DEMO_PASSWORD}', e.g. analyst1@${EMAIL_DOMAIN}`);

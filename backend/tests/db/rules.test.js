@@ -51,23 +51,70 @@ describe('CERT_REUSE', () => {
 });
 
 describe('DOUBLE_DELIVERY', () => {
-  it('flags a batch delivered twice, and a batch sold twice', async () => {
+  it('flags a batch delivered twice (HIGH)', async () => {
+    const { farmer, batch } = await setup();
     const market = await makeLocation(ctx.db, 'MARKET');
-    for (const type of ['DELIVERED', 'SOLD']) {
-      const { farmer, batch } = await setup();
-      await event(batch, type, { hoursAgo: 5, by: farmer, location: market, weight: type === 'SOLD' ? null : 990 });
-      await event(batch, type, { hoursAgo: 4, by: farmer, location: market, weight: type === 'SOLD' ? null : 990 });
-      const [c] = await candidates('fraud_candidates_double_delivery', 'batch_ids', batch);
-      expect(c?.severity).toBe('HIGH');
-    }
+    await event(batch, 'DELIVERED', { hoursAgo: 5, by: farmer, location: market, weight: 990 });
+    await event(batch, 'DELIVERED', { hoursAgo: 4, by: farmer, location: market, weight: 990 });
+    const [c] = await candidates('fraud_candidates_double_delivery', 'batch_ids', batch);
+    expect(c?.severity).toBe('HIGH');
   });
 
-  it('does not flag one delivery followed by one sale (the normal end of a journey)', async () => {
+  it('does not flag one delivery followed by several partial sales', async () => {
     const { farmer, batch } = await setup();
     const market = await makeLocation(ctx.db, 'MARKET');
     await event(batch, 'DELIVERED', { hoursAgo: 5, by: farmer, location: market, weight: 990 });
     await event(batch, 'SOLD', { hoursAgo: 4, by: farmer, location: market });
+    await event(batch, 'SOLD', { hoursAgo: 3, by: farmer, location: market });
     expect(await candidates('fraud_candidates_double_delivery', 'batch_ids', batch)).toHaveLength(0);
+  });
+});
+
+describe('OVERSOLD (tolerance 2%; HIGH above 10%)', () => {
+  // A batch weighed 1,000 kg on delivery, then sold in parts of the given sizes
+  async function sold(parts) {
+    const { farmer, batch } = await setup();
+    const market = await makeLocation(ctx.db, 'MARKET');
+    const buyer = await makeUser(ctx.db, 'BUYER');
+    await event(batch, 'DELIVERED', { hoursAgo: 10, by: farmer, location: market, weight: 1000 });
+    for (const [i, kg] of parts.entries()) {
+      const { id } = await ctx.db.one(
+        `INSERT INTO batch_events (batch_id, event_type, location_id, event_time, recorded_by)
+         VALUES ($1, 'SOLD', $2, $3, $4) RETURNING id`, [batch, market, at(9 - i), buyer]);
+      await ctx.db.query(
+        `INSERT INTO sales (batch_id, buyer_id, quantity_kg, location_id, sold_at, event_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`, [batch, buyer, kg, market, at(9 - i), id]);
+    }
+    return candidates('fraud_candidates_oversold', 'batch_ids', batch);
+  }
+
+  it('flags 1,400 kg sold from a 1,000 kg batch (HIGH) and 1,050 kg (MED)', async () => {
+    const [high] = await sold([600, 500, 300]);
+    expect(high.severity).toBe('HIGH');
+    expect(Number(high.evidence.sold_kg)).toBe(1400);
+    expect(Number(high.evidence.over_pct)).toBe(40);
+    const [med] = await sold([700, 350]);
+    expect(med.severity).toBe('MED');
+  });
+
+  it('does not flag three buyers sharing exactly the batch, or 1% over (scales)', async () => {
+    expect(await sold([400, 350, 250])).toHaveLength(0);
+    expect(await sold([500, 510])).toHaveLength(0);
+  });
+
+  it('measures against the latest weighing, not the harvest weight', async () => {
+    // 1,000 kg delivered, later re-weighed at 900 kg in storage: 950 kg sold is too much
+    const { farmer, batch } = await setup();
+    const market = await makeLocation(ctx.db, 'MARKET');
+    const buyer = await makeUser(ctx.db, 'BUYER');
+    await event(batch, 'DELIVERED', { hoursAgo: 10, by: farmer, location: market, weight: 1000 });
+    await event(batch, 'STORED_IN', { hoursAgo: 8, by: farmer, location: market, weight: 900 });
+    const { id } = await ctx.db.one(`INSERT INTO batch_events (batch_id, event_type, location_id, event_time, recorded_by)
+      VALUES ($1, 'SOLD', $2, $3, $4) RETURNING id`, [batch, market, at(7), buyer]);
+    await ctx.db.query(`INSERT INTO sales (batch_id, buyer_id, quantity_kg, location_id, sold_at, event_id)
+      VALUES ($1, $2, 950, $3, $4, $5)`, [batch, buyer, market, at(7), id]);
+    const [c] = await candidates('fraud_candidates_oversold', 'batch_ids', batch);
+    expect(Number(c.evidence.measured_kg)).toBe(900);
   });
 });
 
@@ -171,5 +218,20 @@ describe('MASS_BALANCE (test crop: at most 10,000 kg per hectare)', () => {
   it('does not flag 9,000 kg, or two years of 8,000 kg each', async () => {
     expect(await farmWithHarvests([[9000, '2026-03-01']])).toHaveLength(0);
     expect(await farmWithHarvests([[8000, '2025-03-01'], [8000, '2026-03-01']])).toHaveLength(0);
+  });
+
+  it('does not count lots bought from a batch a second time', async () => {
+    const farmer = await makeUser(ctx.db, 'FARMER');
+    const farm = await makeFarm(ctx.db, farmer);
+    const crop = await makeCrop(ctx.db);
+    await ctx.db.query('INSERT INTO farm_crops (farm_id, crop_type, area_ha) VALUES ($1, $2, 1)', [farm, crop]);
+    const { id: parent } = await ctx.db.one(`INSERT INTO batches (batch_code, farm_id, crop_type, initial_weight_kg, harvest_date, created_by)
+      VALUES ($1, $2, $3, 8000, '2026-03-01', $4) RETURNING id`, [`MB-${crypto.randomUUID().slice(0, 8)}`, farm, crop, farmer]);
+    // two lots of 4,000 kg bought from it: 8,000 kg of produce, not 16,000
+    for (const n of [1, 2]) {
+      await ctx.db.query(`INSERT INTO batches (batch_code, farm_id, crop_type, initial_weight_kg, harvest_date, created_by, parent_batch_id)
+        VALUES ($1, $2, $3, 4000, '2026-03-01', $4, $5)`, [`MB-${crypto.randomUUID().slice(0, 8)}-${n}`, farm, crop, farmer, parent]);
+    }
+    expect(await candidates('fraud_candidates_mass_balance', 'farm_ids', farm)).toHaveLength(0);
   });
 });

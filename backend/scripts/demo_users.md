@@ -5,39 +5,39 @@ These are demo-only accounts; never reuse this password anywhere real.
 
 | Email | Role | Name |
 |---|---|---|
-| admin@agritrust.demo | ADMIN | Vivaan Verma |
-| analyst1@agritrust.demo | ANALYST | Sai Iyer |
-| analyst2@agritrust.demo | ANALYST | Gurpreet Singh |
-| inspector1@agritrust.demo | INSPECTOR | Rohan Das |
-| inspector2@agritrust.demo | INSPECTOR | Pooja Singh |
-| inspector3@agritrust.demo | INSPECTOR | Yash Naidu |
-| inspector4@agritrust.demo | INSPECTOR | Ishaan Gill |
-| inspector5@agritrust.demo | INSPECTOR | Ramesh Gill |
-| inspector6@agritrust.demo | INSPECTOR | Gurpreet Khan |
-| inspector7@agritrust.demo | INSPECTOR | Nikhil Desai |
-| inspector8@agritrust.demo | INSPECTOR | Priya Iyer |
-| inspector9@agritrust.demo | INSPECTOR | Rahul Singh |
-| inspector10@agritrust.demo | INSPECTOR | Priya Khan |
-| transporter1@agritrust.demo | TRANSPORTER | Kabir Reddy |
-| transporter2@agritrust.demo | TRANSPORTER | Suresh Sharma |
-| transporter3@agritrust.demo | TRANSPORTER | Sunita Joshi |
-| transporter4@agritrust.demo | TRANSPORTER | Aditya Gill |
-| warehouse1@agritrust.demo | WAREHOUSE | Arjun Gill |
-| warehouse2@agritrust.demo | WAREHOUSE | Diya Desai |
-| warehouse3@agritrust.demo | WAREHOUSE | Kavya Kumar |
-| farmer1@agritrust.demo | FARMER | Ramesh Iyer |
-| farmer2@agritrust.demo | FARMER | Aditya Sharma |
-| farmer3@agritrust.demo | FARMER | Arjun Verma |
-| farmer4@agritrust.demo | FARMER | Sai Kulkarni |
-| farmer5@agritrust.demo | FARMER | Meera Naidu |
-| farmer6@agritrust.demo | FARMER | Neha Naidu |
-| farmer7@agritrust.demo | FARMER | Diya Sharma |
-| farmer8@agritrust.demo | FARMER | Vikram Verma |
-| farmer9@agritrust.demo | FARMER | Nikhil Reddy |
-| farmer10@agritrust.demo | FARMER | Ishaan Kumar |
-| buyer1@agritrust.demo | BUYER | Deepak Gupta |
-| buyer2@agritrust.demo | BUYER | Ishaan Patil |
-| buyer3@agritrust.demo | BUYER | Pooja Joshi |
+| admin@agritrust.demo | ADMIN | Kavya Verma |
+| analyst1@agritrust.demo | ANALYST | Lakshmi Singh |
+| analyst2@agritrust.demo | ANALYST | Lakshmi Kumar |
+| inspector1@agritrust.demo | INSPECTOR | Imran Kumar |
+| inspector2@agritrust.demo | INSPECTOR | Priya Joshi |
+| inspector3@agritrust.demo | INSPECTOR | Pooja Das |
+| inspector4@agritrust.demo | INSPECTOR | Farhan Gupta |
+| inspector5@agritrust.demo | INSPECTOR | Gurpreet Iyer |
+| inspector6@agritrust.demo | INSPECTOR | Pooja Patil |
+| inspector7@agritrust.demo | INSPECTOR | Nikhil Verma |
+| inspector8@agritrust.demo | INSPECTOR | Rohan Sharma |
+| inspector9@agritrust.demo | INSPECTOR | Vivaan Kulkarni |
+| inspector10@agritrust.demo | INSPECTOR | Vikram Verma |
+| transporter1@agritrust.demo | TRANSPORTER | Gopal Verma |
+| transporter2@agritrust.demo | TRANSPORTER | Meera Singh |
+| transporter3@agritrust.demo | TRANSPORTER | Sunita Reddy |
+| transporter4@agritrust.demo | TRANSPORTER | Aditya Reddy |
+| warehouse1@agritrust.demo | WAREHOUSE | Gurpreet Gupta |
+| warehouse2@agritrust.demo | WAREHOUSE | Arjun Kulkarni |
+| warehouse3@agritrust.demo | WAREHOUSE | Farhan Patil |
+| farmer1@agritrust.demo | FARMER | Imran Das |
+| farmer2@agritrust.demo | FARMER | Ananya Singh |
+| farmer3@agritrust.demo | FARMER | Anil Gupta |
+| farmer4@agritrust.demo | FARMER | Ananya Kulkarni |
+| farmer5@agritrust.demo | FARMER | Diya Joshi |
+| farmer6@agritrust.demo | FARMER | Rahul Singh |
+| farmer7@agritrust.demo | FARMER | Imran Iyer |
+| farmer8@agritrust.demo | FARMER | Simran Kumar |
+| farmer9@agritrust.demo | FARMER | Deepak Naidu |
+| farmer10@agritrust.demo | FARMER | Sunita Sharma |
+| buyer1@agritrust.demo | BUYER | Rahul Naidu |
+| buyer2@agritrust.demo | BUYER | Lakshmi Gill |
+| buyer3@agritrust.demo | BUYER | Simran Khan |
 
 ## Sign-ups waiting for approval
 

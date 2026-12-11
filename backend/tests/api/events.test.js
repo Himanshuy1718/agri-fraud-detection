@@ -1,4 +1,4 @@
-// Warehouse and buyer events, reference data, and the accuracy calculation itself.
+// Warehouse events, reference data, and the accuracy calculation itself.
 import crypto from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { evaluate } from '../../src/services/fraudEvaluation.js';
@@ -26,7 +26,7 @@ async function batchCreatedDaysAgo(days = 2) {
 
 const record = (user, batchId, body) => api().post(`/batches/${batchId}/events`).set(user.auth).send({ location_id: warehouse.id, ...body });
 
-describe('warehouse and buyer events', () => {
+describe('warehouse events (purchases: tests/api/sales.test.js)', () => {
   it('warehouse stores a batch in and out; the batch status follows', async () => {
     const b = await batchCreatedDaysAgo();
     const into = await record(who.wh, b.id, { event_type: 'STORED_IN', weight_kg: 990, event_time: iso(30) });
@@ -39,13 +39,6 @@ describe('warehouse and buyer events', () => {
     const b = await batchCreatedDaysAgo();
     const res = await record(who.wh, b.id, { event_type: 'STORED_IN', weight_kg: 800, event_time: iso(10) });
     expect(res.body.fraud_flags.map((f) => f.rule)).toContain('WEIGHT_ANOMALY');
-  });
-
-  it('a buyer records SOLD without a weight; selling twice is flagged', async () => {
-    const b = await batchCreatedDaysAgo();
-    expect((await record(who.buyer, b.id, { event_type: 'SOLD', event_time: iso(3) })).status).toBe(201);
-    const again = await record(who.buyer, b.id, { event_type: 'SOLD', event_time: iso(1) });
-    expect(again.body.fraud_flags.map((f) => f.rule)).toContain('DOUBLE_DELIVERY');
   });
 
   it('refuses the wrong role, a missing weight, a future time and an unknown batch', async () => {

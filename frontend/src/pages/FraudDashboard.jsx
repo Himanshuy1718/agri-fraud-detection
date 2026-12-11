@@ -1,8 +1,9 @@
 // Analyst home: how much suspicious activity there is, and the list of flags to investigate.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, qs } from '../api/client'
 import { HBars, VBars } from '../components/Bars'
+import { LIVE_EVENT } from '../components/Live'
 import { Alert, Button, Card, Field, Page, Select, Stat, StatusBadge, Table, fmtDateTime, useAction, useLoad } from '../components/ui'
 
 const SEVERITY_COLOR = { HIGH: 'bg-red-600', MED: 'bg-amber-500', LOW: 'bg-sky-500' }
@@ -48,6 +49,13 @@ export default function FraudDashboard() {
   const report = useLoad(() => api.get('/fraud/report').catch(() => null))
   const flags = useLoad(() => api.get(`/fraud/flags${qs({ ...filters, limit: PAGE, offset })}`), [filters, offset])
   const scan = useAction()
+  // A new HIGH flag arrived on the live stream: refresh the counters and the list
+  useEffect(() => {
+    const onLive = (e) => { if (e.detail.type === 'flag') { stats.reload(); flags.reload() } }
+    window.addEventListener(LIVE_EVENT, onLive)
+    return () => window.removeEventListener(LIVE_EVENT, onLive)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const setFilter = (k) => (e) => { setFilters({ ...filters, [k]: e.target.value }); setOffset(0) }
   const runScan = async () => {

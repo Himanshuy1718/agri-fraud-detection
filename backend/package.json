@@ -18,6 +18,7 @@
     "scan": "node scripts/scan.js",
     "evaluate": "node scripts/evaluate.js",
     "report": "node scripts/evaluate.js --markdown ../docs/detection-report.md",
+    "bench": "node scripts/bench.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint ."

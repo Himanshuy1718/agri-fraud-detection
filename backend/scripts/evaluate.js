@@ -11,11 +11,12 @@ const pct = (x) => (x == null ? '-' : `${Math.round(x * 100)}%`);
 
 const RULE_NAMES = {
   CERT_REUSE: 'Certificate reused on another batch',
-  DOUBLE_DELIVERY: 'Batch delivered or sold twice',
+  DOUBLE_DELIVERY: 'Batch delivered twice',
   IMPOSSIBLE_TRAVEL: 'Delivery faster than a truck can drive',
   WEIGHT_ANOMALY: 'Weight changed beyond the crop limit',
   INSPECTOR_BIAS: 'Inspector grades A far more than peers',
   MASS_BALANCE: 'Farm sold more than its land can grow',
+  OVERSOLD: 'More sold from a batch than it weighed',
 };
 
 async function markdown(report) {

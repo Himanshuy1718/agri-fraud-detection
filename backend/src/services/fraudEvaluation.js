@@ -21,6 +21,7 @@ const KEYS = {
   WEIGHT_ANOMALY: { planted: (p) => String(p.batch_id), flag: (e) => String(e.batch_ids[0]) },
   INSPECTOR_BIAS: { planted: (p) => String(p.inspector_id), flag: (e) => String(e.inspector_ids[0]) },
   MASS_BALANCE: { planted: (p) => `${p.farm_id}:${p.crop_type}`, flag: (e) => `${e.farm_ids[0]}:${e.crop}` },
+  OVERSOLD: { planted: (p) => String(p.batch_id), flag: (e) => String(e.batch_ids[0]) },
 };
 
 const ratio = (a, b) => (b === 0 ? null : Math.round((a / b) * 1000) / 1000);
@@ -55,7 +56,7 @@ export async function evaluate(tx, planted) {
 
   // Statistical layer: overlap with batches that have planted fraud
   const fraudBatches = new Set([
-    ...['DOUBLE_DELIVERY', 'IMPOSSIBLE_TRAVEL', 'WEIGHT_ANOMALY'].flatMap((c) => (planted[c] ?? []).map((p) => String(p.batch_id))),
+    ...['DOUBLE_DELIVERY', 'IMPOSSIBLE_TRAVEL', 'WEIGHT_ANOMALY', 'OVERSOLD'].flatMap((c) => (planted[c] ?? []).map((p) => String(p.batch_id))),
     ...(planted.CERT_REUSE ?? []).flatMap((p) => p.batch_ids.map(String)),
   ]);
   const ml = flags.filter((f) => f.rule_code === 'ML_ANOMALY');

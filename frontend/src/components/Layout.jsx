@@ -1,6 +1,7 @@
 // Top bar with the links each role needs, and the logged-in user.
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { CHANGE_PASSWORD_PATH, useAuth } from '../auth'
+import LiveAlerts from './Live'
 
 const LINKS = {
   FARMER: [['/farmer', 'My farm & batches']],
@@ -8,8 +9,8 @@ const LINKS = {
   TRANSPORTER: [['/transporter', 'Shipments']],
   WAREHOUSE: [['/warehouse', 'Storage']],
   BUYER: [['/buyer', 'Purchases']],
-  ANALYST: [['/fraud', 'Fraud dashboard'], ['/cases', 'Cases']],
-  ADMIN: [['/fraud', 'Fraud dashboard'], ['/cases', 'Cases'], ['/admin/audit', 'Audit log'], ['/admin/rules', 'Rules'], ['/admin/users', 'Users']],
+  ANALYST: [['/fraud', 'Fraud dashboard'], ['/cases', 'Cases'], ['/recalls', 'Recalls']],
+  ADMIN: [['/fraud', 'Fraud dashboard'], ['/cases', 'Cases'], ['/recalls', 'Recalls'], ['/admin/audit', 'Audit log'], ['/admin/rules', 'Rules'], ['/admin/users', 'Users']],
 }
 
 export function Brand() {
@@ -45,6 +46,7 @@ export default function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm md:ml-0">
+            <LiveAlerts role={user.role} />
             <span className="text-right leading-tight">
               <span className="block font-medium text-slate-800">{user.name}</span>
               <span className="block text-xs text-slate-500">

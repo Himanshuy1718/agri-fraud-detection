@@ -335,6 +335,7 @@ agri_fraud/
 | **4. Cases & audit** | Case workflow, notes, audit log API + chain verification | 0.5 day |
 | **5. Frontend** | All pages in §11, charts, evidence timeline, QR scanner | 2 days |
 | **6. Testing** | Unit tests per rule, API tests, detection precision/recall report | 0.5 day |
+| **6b. Extras (Tier 1)** | Partial sales and lots + OVERSOLD rule; trace and recall with recursive CTEs; live alerts with LISTEN/NOTIFY + SSE; partitioning performance study | 1 day |
 | **7. Deployment** | Neon, S3, Render (API + cron), Vercel, Sentry | 0.5 day |
 | **8. Docs & demo** | README, ER + architecture diagrams, report, demo video | 0.5–1 day |
 

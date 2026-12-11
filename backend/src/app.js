@@ -15,8 +15,10 @@ import certificateRoutes from './routes/certificates.js';
 import farmRoutes from './routes/farms.js';
 import fraudRoutes from './routes/fraud.js';
 import healthRoutes from './routes/health.js';
+import liveRoutes from './routes/live.js';
 import referenceRoutes from './routes/reference.js';
 import shipmentRoutes from './routes/shipments.js';
+import traceRoutes from './routes/trace.js';
 import verifyRoutes from './routes/verify.js';
 
 export function createApp() {
@@ -24,7 +26,7 @@ export function createApp() {
   app.disable('x-powered-by'); // do not advertise the framework
   app.set('trust proxy', 1); // behind Render's proxy, req.ip is the real client IP
 
-  app.use(cors({ origin: config.corsOrigins, credentials: true }));
+  app.use(cors({ origin: config.corsOrigins, credentials: true, exposedHeaders: ['X-Verify-Url'] }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/', (req, res) => res.redirect('/docs'));
@@ -34,7 +36,7 @@ export function createApp() {
   }));
 
   for (const routes of [healthRoutes, authRoutes, adminRoutes, referenceRoutes, farmRoutes,
-    batchRoutes, shipmentRoutes, certificateRoutes, verifyRoutes, fraudRoutes, caseRoutes, auditRoutes]) {
+    batchRoutes, traceRoutes, shipmentRoutes, certificateRoutes, verifyRoutes, fraudRoutes, caseRoutes, auditRoutes, liveRoutes]) {
     app.use(routes);
   }
 

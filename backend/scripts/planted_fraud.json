@@ -1,7 +1,7 @@
 {
   "CERT_REUSE": [
     {
-      "cert_hash": "4ccd5d38c0546a4becab0771e9ce365bd1211ea70d497b63557ac9d2a9fbe9dd",
+      "cert_hash": "539282016014b88ea469249a74726d089b097e84b9757ef488e52e83220b9271",
       "batch_ids": [
         "130",
         "37"
@@ -12,11 +12,11 @@
       ],
       "certificate_ids": [
         "94",
-        "379"
+        "373"
       ]
     },
     {
-      "cert_hash": "a45836fd3ec0dcf1f717d647e931bba17c31c94663c9553018d7ce4301afbf98",
+      "cert_hash": "bb98912ebba7391477d98819c2c4dfc6d8f277b5077f426b5effe9d82ee84774",
       "batch_ids": [
         "234",
         "128"
@@ -26,12 +26,12 @@
         "AGR-2026-00128"
       ],
       "certificate_ids": [
-        "182",
-        "380"
+        "177",
+        "374"
       ]
     },
     {
-      "cert_hash": "1dc1747939a0406e6ad2075236b87cd0b25392d81ff4ef672865872a88d0cf0d",
+      "cert_hash": "0031af48942c160699a324322ec83309fb813525eca7f13e779a6a2195848401",
       "batch_ids": [
         "273",
         "174"
@@ -41,12 +41,12 @@
         "AGR-2026-00174"
       ],
       "certificate_ids": [
-        "210",
-        "381"
+        "206",
+        "375"
       ]
     },
     {
-      "cert_hash": "646585182bd9a7309040d0b56a077766354cfe611e3f25e6ed99c99a8cdd32d2",
+      "cert_hash": "eb7256b5d5f1cff2df288dc09a08d4200dcde2ec67a2ce02396f373b2ed31fe8",
       "batch_ids": [
         "339",
         "267"
@@ -56,12 +56,12 @@
         "AGR-2026-00267"
       ],
       "certificate_ids": [
-        "254",
-        "382"
+        "256",
+        "376"
       ]
     },
     {
-      "cert_hash": "5f1e1afea1d85197a70082c3f011d34205e46b7e196a446207d04601db1ffa12",
+      "cert_hash": "dc7e2092677c0ead9832cb91d22fdbfe3fa0e7e0add03d24951d3542f6042dbf",
       "batch_ids": [
         "372",
         "311"
@@ -71,8 +71,8 @@
         "AGR-2026-00311"
       ],
       "certificate_ids": [
-        "282",
-        "383"
+        "277",
+        "377"
       ]
     }
   ],
@@ -98,38 +98,38 @@
     {
       "batch_id": "25",
       "batch_code": "AGR-2026-00025",
-      "shipment_id": "40",
-      "distance_km": 2126.2
+      "shipment_id": "45",
+      "distance_km": 2048.51
     },
     {
       "batch_id": "90",
       "batch_code": "AGR-2026-00090",
-      "shipment_id": "145",
+      "shipment_id": "141",
       "distance_km": 2048.51
     },
     {
       "batch_id": "120",
       "batch_code": "AGR-2026-00120",
-      "shipment_id": "193",
-      "distance_km": 2254.6
+      "shipment_id": "191",
+      "distance_km": 2048.51
     },
     {
       "batch_id": "162",
       "batch_code": "AGR-2026-00162",
       "shipment_id": "260",
-      "distance_km": 1664.02
+      "distance_km": 1733.23
     },
     {
       "batch_id": "183",
       "batch_code": "AGR-2026-00183",
-      "shipment_id": "295",
+      "shipment_id": "290",
       "distance_km": 2319.27
     },
     {
       "batch_id": "442",
       "batch_code": "AGR-2026-00442",
-      "shipment_id": "718",
-      "distance_km": 2048.51
+      "shipment_id": "712",
+      "distance_km": 2126.2
     }
   ],
   "WEIGHT_ANOMALY": [
@@ -182,6 +182,28 @@
       "farm_id": "10",
       "farm": "Sangli Tomato Plot",
       "crop_type": "tomato"
+    }
+  ],
+  "OVERSOLD": [
+    {
+      "batch_id": "19",
+      "batch_code": "AGR-2026-00019",
+      "sold_kg": 1826.56
+    },
+    {
+      "batch_id": "222",
+      "batch_code": "AGR-2026-00222",
+      "sold_kg": 6023.71
+    },
+    {
+      "batch_id": "391",
+      "batch_code": "AGR-2026-00391",
+      "sold_kg": 7866.73
+    },
+    {
+      "batch_id": "422",
+      "batch_code": "AGR-2026-00422",
+      "sold_kg": 8131.34
     }
   ]
 }

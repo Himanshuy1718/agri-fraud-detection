@@ -5,10 +5,12 @@ import { HttpError } from '../middleware/errors.js';
 export const BATCH_SQL = `
   SELECT b.id, b.batch_code, b.crop_type, b.initial_weight_kg, b.harvest_date,
          b.status, b.created_at, b.farm_id, f.name AS farm_name,
-         l.lat AS farm_lat, l.lon AS farm_lon
+         l.lat AS farm_lat, l.lon AS farm_lon, b.parent_batch_id,
+         st.measured_kg, st.sold_kg, st.remaining_kg
   FROM batches b
   JOIN farms f ON f.id = b.farm_id
-  JOIN locations l ON l.id = f.location_id`;
+  JOIN locations l ON l.id = f.location_id
+  LEFT JOIN batch_stock st ON st.batch_id = b.id`;
 
 // Average speed of a delivered shipment, in km/h (NULL while still on the road)
 export const AVG_SPEED_SQL = `

@@ -4,6 +4,17 @@ ADBMS Lab Project 6 (Agriculture). A web system that records agricultural certif
 
 See [plan.md](plan.md) for the full design.
 
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Project report](docs/project-report.md) | Problem, design, database features with SQL, fraud rules, results, testing, limitations |
+| [ER diagram](docs/er-diagram.md) | All 18 tables and their relationships, with design notes |
+| [Architecture](docs/architecture.md) | System overview, request flow, and sequence diagrams of the main flows |
+| [Demo script](docs/demo-script.md) | Step-by-step demo with timings and narration |
+| [Detection report](docs/detection-report.md) | Precision and recall per fraud rule |
+| [Performance report](docs/performance-report.md) | Indexes vs partitioning, measured with EXPLAIN ANALYZE |
+
 ## Tech stack
 
 - **Database:** PostgreSQL 16: triggers, hash-chained audit log, Row-Level Security
@@ -255,4 +266,4 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 6: testing (rule unit tests, permission matrix, demo-script test, coverage, detection report, rate limits)
 - [x] Extras: partial sales and lots, OVERSOLD rule, trace and recall (recursive queries), live alerts (LISTEN/NOTIFY + SSE), performance study (partitioning)
 - [ ] Phase 7: deployment
-- [ ] Phase 8: docs & demo
+- [x] Phase 8: docs (report, ER and architecture diagrams, demo script); demo video still to record

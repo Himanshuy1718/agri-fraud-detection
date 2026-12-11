@@ -38,3 +38,13 @@ These are demo-only accounts; never reuse this password anywhere real.
 | buyer1@agritrust.demo | BUYER | Deepak Gupta |
 | buyer2@agritrust.demo | BUYER | Ishaan Patil |
 | buyer3@agritrust.demo | BUYER | Pooja Joshi |
+
+## Sign-ups waiting for approval
+
+These two requested an account through the sign-up page. They cannot log in
+("waiting for admin approval") until the admin approves them on the Users page.
+
+| Email | Role |
+|---|---|
+| meena.patil@agritrust.demo | FARMER |
+| arif.traders@agritrust.demo | BUYER |

@@ -7,11 +7,13 @@ import BatchPage from './pages/BatchPage'
 import BuyerPage from './pages/BuyerPage'
 import CasePage from './pages/CasePage'
 import CasesPage from './pages/CasesPage'
+import ChangePasswordPage from './pages/ChangePasswordPage'
 import FarmerPage from './pages/FarmerPage'
 import FraudDashboard from './pages/FraudDashboard'
 import InspectorPage from './pages/InspectorPage'
 import LoginPage from './pages/LoginPage'
 import RulesPage from './pages/RulesPage'
+import SignupPage from './pages/SignupPage'
 import TransporterPage from './pages/TransporterPage'
 import UsersPage from './pages/UsersPage'
 import VerifyPage from './pages/VerifyPage'
@@ -37,6 +39,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
 
           {/* Public: what the QR code opens */}
           <Route path="/verify" element={<VerifyRoute />}>
@@ -45,6 +48,7 @@ export default function App() {
           </Route>
 
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
+            <Route path="/account/password" element={<ChangePasswordPage />} />
             <Route path="/batches/:id" element={<BatchPage />} />
             <Route path="/farmer" element={only(['FARMER'], <FarmerPage />)} />
             <Route path="/inspector" element={only(['INSPECTOR'], <InspectorPage />)} />

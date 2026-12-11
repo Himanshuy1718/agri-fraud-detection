@@ -11,20 +11,31 @@ export async function requireAuth(req, res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) throw new HttpError(401, 'Not logged in or session expired');
 
-  let userId;
+  let claims;
   try {
-    userId = Number(decodeAccessToken(token).sub);
+    claims = decodeAccessToken(token);
   } catch {
     throw new HttpError(401, 'Not logged in or session expired');
   }
   // Re-check the account on every request, so a deactivated user is locked out at once
   const user = await db.one(
-    'SELECT id, name, email, role::text AS role, is_active FROM users WHERE id = $1', [userId]);
+    `SELECT id, name, email, role::text AS role, is_active AND status = 'ACTIVE' AS is_active,
+            token_version, must_change_password
+     FROM users WHERE id = $1`, [Number(claims.sub)]);
   if (!user || !user.is_active) throw new HttpError(401, 'Not logged in or session expired');
+  // Issued before the last password change -> no longer valid
+  if ((claims.tv ?? 0) !== user.token_version) throw new HttpError(401, 'Your password was changed. Please log in again.');
 
-  req.user = { id: user.id, name: user.name, email: user.email, role: user.role };
+  req.user = { id: user.id, name: user.name, email: user.email, role: user.role, must_change_password: user.must_change_password };
+
+  // Someone else chose this password (admin): until it is changed, nothing else is allowed
+  if (user.must_change_password && !PASSWORD_CHANGE_ROUTES.has(`${req.method} ${req.originalUrl.split("?")[0]}`)) {
+    return res.status(403).json({ detail: 'Choose a new password before continuing.', code: 'PASSWORD_CHANGE_REQUIRED' });
+  }
   next();
 }
+
+const PASSWORD_CHANGE_ROUTES = new Set(['GET /auth/me', 'POST /auth/change-password']);
 
 /** Only the given roles may continue (ADMIN always may). Use after requireAuth. */
 export function requireRoles(...roles) {

@@ -15,9 +15,11 @@ export async function verifyPassword(plain, hash) {
   return Boolean(hash) && ok;
 }
 
-// The token says who you are (sub) and your role; it is signed, so it cannot be edited.
-export function createAccessToken(userId, role) {
-  return jwt.sign({ role }, config.jwtSecret, {
+// The token says who you are (sub), your role, and which password "version" it belongs
+// to (tv). It is signed, so it cannot be edited. A password change bumps the version,
+// which makes every older token invalid.
+export function createAccessToken(userId, role, tokenVersion = 0) {
+  return jwt.sign({ role, tv: tokenVersion }, config.jwtSecret, {
     subject: String(userId),
     expiresIn: config.jwtExpiresIn,
     algorithm: 'HS256',

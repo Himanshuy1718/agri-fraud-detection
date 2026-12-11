@@ -18,7 +18,7 @@ export function Page({ title, subtitle, actions, children }) {
 
 export function Card({ title, actions, children, className = '' }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
           <h2 className="font-semibold text-slate-800">{title}</h2>

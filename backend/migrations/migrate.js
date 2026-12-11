@@ -34,6 +34,24 @@ export const MIGRATIONS = [
         description = 'Isolation Forest marks the shipment pattern as unusual.',
         threshold = '{"contamination": 0.02}' WHERE code = 'ML_ANOMALY';`,
   },
+  {
+    version: '0004_self_signup',
+    up: ['006_signup.sql'],
+    downSql: `
+      DROP INDEX IF EXISTS users_pending_idx;
+      ALTER TABLE users DROP CONSTRAINT IF EXISTS users_review_ck,
+        DROP CONSTRAINT IF EXISTS users_selfsignup_roles_ck,
+        DROP COLUMN IF EXISTS review_note, DROP COLUMN IF EXISTS reviewed_at,
+        DROP COLUMN IF EXISTS reviewed_by, DROP COLUMN IF EXISTS signup_note,
+        DROP COLUMN IF EXISTS phone, DROP COLUMN IF EXISTS status;
+      DROP TYPE IF EXISTS account_status;`,
+  },
+  {
+    version: '0005_passwords',
+    up: ['007_passwords.sql'],
+    downSql: `ALTER TABLE users DROP COLUMN IF EXISTS password_changed_at,
+      DROP COLUMN IF EXISTS token_version, DROP COLUMN IF EXISTS must_change_password;`,
+  },
 ];
 
 async function runFiles(client, files) {
@@ -100,7 +118,7 @@ export async function migrateDown(databaseUrl, log = console.log) {
 }
 
 // Command line: node migrations/migrate.js up|down
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { config } = await import('../src/config.js');
   const direction = process.argv[2] || 'up';
   try {

@@ -105,7 +105,7 @@ export default function FarmerPage() {
     <Page title="My farm & batches" subtitle="Register your farm, then record every harvest as a batch. Buyers trace it from here.">
       <Alert>{farms.error?.message}</Alert>
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <NewBatch farms={farms.data ?? []} onDone={batches.reload} />
           <Card title="My farms">
             <Table
@@ -120,7 +120,7 @@ export default function FarmerPage() {
             />
           </Card>
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <NewFarm onDone={farms.reload} />
           {farms.data?.length > 0 && <DeclareCrop farms={farms.data} crops={crops.data ?? []} onDone={farms.reload} />}
         </div>

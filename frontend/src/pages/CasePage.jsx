@@ -128,7 +128,7 @@ export default function CasePage() {
       actions={<div className="flex gap-2"><StatusBadge value={c.severity} /><StatusBadge value={c.status} />{c.decision && <StatusBadge value={c.decision} />}</div>}
     >
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card title={`Evidence · score ${c.score}/100`}><Evidence evidence={c.evidence} /></Card>
 
           {c.batches.map((b) => (
@@ -157,7 +157,7 @@ export default function CasePage() {
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {c.status !== 'CLOSED' && (
             <Card title="Assignment"><Assign c={c} onDone={res.reload} /></Card>
           )}

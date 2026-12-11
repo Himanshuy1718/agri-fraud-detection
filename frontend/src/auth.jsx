@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { api, session } from './api/client'
 
 const AuthContext = createContext(null)
+export const CHANGE_PASSWORD_PATH = '/account/password'
 
 // Each role's start page after login
 export const HOME_BY_ROLE = {
@@ -26,6 +27,12 @@ export function AuthProvider({ children }) {
     return res.user
   }, [])
 
+  // After a password change the API returns a new token (the old one stops working)
+  const replaceSession = useCallback((token, newUser) => {
+    session.save(token, newUser)
+    setUser(newUser)
+  }, [])
+
   const logout = useCallback(() => {
     session.clear()
     setUser(null)
@@ -38,7 +45,7 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('agritrust:logout', onLogout)
   }, [])
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, login, logout, replaceSession }}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => useContext(AuthContext)
@@ -48,6 +55,10 @@ export function RequireAuth({ roles, children }) {
   const { user } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // The admin chose this password: the user must pick their own before anything else
+  if (user.must_change_password && location.pathname !== CHANGE_PASSWORD_PATH) {
+    return <Navigate to={CHANGE_PASSWORD_PATH} replace />
+  }
   if (roles && user.role !== 'ADMIN' && !roles.includes(user.role)) {
     return <Navigate to={HOME_BY_ROLE[user.role] ?? '/'} replace />
   }

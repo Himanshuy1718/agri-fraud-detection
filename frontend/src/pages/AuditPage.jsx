@@ -4,7 +4,7 @@ import { api, qs } from '../api/client'
 import { Alert, Button, Card, Field, Input, Page, Select, Table, fmtDateTime, useAction, useLoad } from '../components/ui'
 
 const TABLES = ['users', 'farms', 'farm_crops', 'batches', 'batch_events', 'shipments', 'certificates', 'fraud_flags', 'fraud_rules', 'cases', 'case_notes', 'locations']
-const ACTIONS = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED', 'VERIFY', 'FRAUD_SCAN', 'RULE_UPDATE']
+const ACTIONS = ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGIN_FAILED', 'SIGNUP', 'PASSWORD_CHANGED', 'PASSWORD_CHANGE_FAILED', 'PASSWORD_RESET', 'VERIFY', 'FRAUD_SCAN', 'RULE_UPDATE']
 const PAGE = 50
 
 function ChainBadge() {

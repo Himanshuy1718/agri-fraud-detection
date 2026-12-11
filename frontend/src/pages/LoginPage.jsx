@@ -52,6 +52,9 @@ export default function LoginPage() {
             <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </Field>
           <Button type="submit" busy={busy} className="w-full">Log in</Button>
+          <p className="text-center text-sm text-slate-600">
+            New farmer or buyer? <Link to="/signup" className="font-medium text-emerald-700 hover:underline">Create an account</Link>
+          </p>
         </form>
 
         <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm">

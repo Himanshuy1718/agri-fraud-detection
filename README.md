@@ -94,8 +94,8 @@ Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) 
 
 | Area | Endpoints | Who |
 |---|---|---|
-| Auth | `POST /auth/login`, `GET /auth/me` | everyone |
-| Admin | `/admin/users`, `/admin/locations` | Admin |
+| Auth | `POST /auth/login`, `GET /auth/me`, `POST /auth/signup` (farmer or buyer, stays pending), `POST /auth/change-password` | everyone |
+| Admin | `/admin/users` (`?status=PENDING`), `POST /admin/users/{id}/review`, `POST /admin/users/{id}/reset-password`, `/admin/locations` | Admin |
 | Farms | `GET/POST /farms`, `PUT /farms/{id}/crops` | Farmer (own farms) |
 | Batches | `GET/POST /batches`, `GET /batches/{id}`, `POST /batches/{id}/events` | Farmer creates; warehouse / transporter / buyer add events |
 | Shipments | `POST /shipments`, `POST /shipments/{id}/deliver` | Transporter |
@@ -151,9 +151,20 @@ App: http://localhost:5173 (the API must be running on port 8001). The login pag
 | `/batches/{id}` | logged in | Batch details, journey, shipments, certificates (and flags for analysts) |
 | `/fraud` | analyst | Dashboard: open flags by severity and rule, daily trend, flag list with filters, run a scan |
 | `/cases`, `/cases/{id}` | analyst | Case file: evidence, journeys with suspicious steps in red, notes, assignment, decision |
-| `/admin/audit`, `/admin/rules`, `/admin/users` | admin | Audit log with tamper check, rule thresholds, accounts |
+| `/signup` | **public** | Farmers and buyers request an account |
+| `/admin/audit`, `/admin/rules`, `/admin/users` | admin | Audit log with tamper check, rule thresholds, accounts and sign-up approvals |
 
 When an action triggers a fraud rule (for example reusing a certificate file), the page shows the alert straight away.
+
+#### Accounts and sign-up
+- **Farmers and buyers can sign up themselves** at `/signup`. The account stays **pending** and cannot log in until an admin checks the details (land record, trade licence, phone) and approves it on the Users page. A rejected user sees the admin's reason when they try to log in.
+- **Inspectors, analysts, admins, warehouse staff and transporters are created by the admin only**, because these roles carry authority (an inspector issues certificates). The database enforces this too: a pending account can only be a farmer or a buyer.
+- **Why approval matters:** without it, one person could open many fake farmer accounts and spread a fraudulent supply across them, so no single farm would exceed the mass-balance limit.
+- **Passwords belong to their owner.** Every user can change their password (link under their name in the top bar); the current password is required. Accounts the admin creates start with a temporary password and the user **must choose their own at first login** before they can do anything else, so the admin never knows it and every action in the audit log really is that user's.
+- **Forgotten password:** the admin sets a new temporary password (Users page, "Reset password"); the user must change it at the next login. Nobody can see an existing password (bcrypt hashes cannot be reversed).
+- **Changing or resetting a password logs out every other session.** Each login token carries a "token version"; a password change increases the user's version, so older tokens (for example a thief's) stop working at once.
+- The demo accounts keep `demo1234` without a forced change, so the demo works out of the box.
+- The demo data includes two pending sign-ups (`meena.patil@` and `arif.traders@agritrust.demo`) for the approval demo.
 
 ### 6. Tests and lint
 ```powershell

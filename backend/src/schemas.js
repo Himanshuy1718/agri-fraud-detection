@@ -22,6 +22,31 @@ export const schemas = {
     role,
   }),
 
+  // Self sign-up: only farmers and buyers; everyone else is created by an admin
+  signup: z.object({
+    name: z.string().trim().min(2).max(100),
+    email: z.email(),
+    password: z.string().min(8, 'Use at least 8 characters').max(200),
+    role: z.enum(['FARMER', 'BUYER'], { error: 'You can sign up as a farmer or a buyer only' }),
+    phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{8,16}[0-9]$/, 'Enter a valid phone number'),
+    note: z.string().trim().max(500).optional(),
+  }),
+
+  passwordChange: z.object({
+    current_password: z.string().min(1).max(200),
+    new_password: z.string().min(8, 'Use at least 8 characters').max(200),
+  }),
+
+  passwordReset: z.object({
+    temporary_password: z.string().min(8, 'Use at least 8 characters').max(200),
+  }),
+
+  userReview: z.object({
+    decision: z.enum(['APPROVE', 'REJECT']),
+    note: z.string().trim().max(500).optional(),
+  }).refine((b) => b.decision === 'APPROVE' || (b.note?.length ?? 0) >= 5,
+    { message: 'Give a reason (at least 5 characters) when rejecting', path: ['note'] }),
+
   locationCreate: z.object({
     name: z.string().trim().min(1).max(150),
     type: z.enum(['WAREHOUSE', 'MARKET', 'COLLECTION']),

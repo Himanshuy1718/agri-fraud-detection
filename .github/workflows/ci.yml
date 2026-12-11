@@ -39,6 +39,10 @@ jobs:
         run: npm run migrate
       - name: Seed demo data (checks the seed script still works)
         run: npm run seed
+      - name: Fraud scan, then check every planted fraud case was caught
+        run: |
+          npm run scan
+          npm run evaluate -- --strict
       - name: Tests (on a separate, freshly created test database)
         run: npm test
       - name: Migrations can be rolled back

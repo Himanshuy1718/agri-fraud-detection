@@ -11,6 +11,7 @@ import { buildCertificatePdf, certificateNumber } from '../lib/certificatePdf.js
 import { certificatePayload, qrToken, sign } from '../lib/signing.js';
 import { getStorage } from '../lib/storage.js';
 import { schemas } from '../schemas.js';
+import { checkRealtime } from '../services/fraudEngine.js';
 
 const router = Router();
 router.use('/certificates', requireAuth);
@@ -85,7 +86,12 @@ async function issueCertificate(tx, { batchId, grade, validDays, inspectorId, ma
     [certId, batchId, inspectorId, grade, issuedAt, validUntil, certHash, signature, key]);
   await getStorage().save(key, data, 'application/pdf');
 
-  return { ...toPublic(await getCert(tx, certId)), reuse_detected: reusedFrom.length > 0, reused_from: reusedFrom };
+  // Real-time fraud check: reuse of this file, and this inspector's grading pattern
+  const fraudFlags = await checkRealtime(tx, 'certificateIssued', { batchId, inspectorId });
+  return {
+    ...toPublic(await getCert(tx, certId)),
+    reuse_detected: reusedFrom.length > 0, reused_from: reusedFrom, fraud_flags: fraudFlags,
+  };
 }
 
 // Option 1: upload a PDF made elsewhere (how certification bodies usually work)

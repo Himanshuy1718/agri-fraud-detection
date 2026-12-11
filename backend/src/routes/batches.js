@@ -8,6 +8,7 @@ import {
   BATCH_SQL, batchCertificates, batchShipments, batchSummary, batchTimeline,
   checkNotBeforeLastEvent, checkNotFuture, lockBatch,
 } from '../services/batches.js';
+import { checkRealtime } from '../services/fraudEngine.js';
 
 const router = Router();
 router.use('/batches', requireAuth);
@@ -72,7 +73,9 @@ router.post('/batches', requireRoles('FARMER'), async (req, res) => {
     await tx.query(
       `INSERT INTO batch_events (batch_id, event_type, location_id, weight_kg, event_time, recorded_by)
        VALUES ($1, 'CREATED', $2, $3, now(), $4)`, [id, farm.location_id, b.initial_weight_kg, req.user.id]);
-    return batchDetail(tx, id);
+    // Real-time fraud check: has this farm now produced more than its land can grow?
+    const fraudFlags = await checkRealtime(tx, 'batchCreated', { batchId: id });
+    return { ...(await batchDetail(tx, id)), fraud_flags: fraudFlags };
   });
   res.status(201).json(batch);
 });
@@ -110,7 +113,9 @@ router.post('/batches/:id/events', async (req, res) => {
     if (STATUS_AFTER[b.event_type]) {
       await tx.query('UPDATE batches SET status = $1::batch_status WHERE id = $2', [STATUS_AFTER[b.event_type], batchId]);
     }
-    return row;
+    // Real-time fraud check: sold twice? weight changed too much since the last weighing?
+    const fraudFlags = await checkRealtime(tx, 'eventRecorded', { batchId });
+    return { ...row, fraud_flags: fraudFlags };
   });
   res.status(201).json(event);
 });

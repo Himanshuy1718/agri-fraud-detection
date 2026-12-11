@@ -68,6 +68,26 @@ const ROUTES = [
   ['post', '/verify/{id}/file', 'public verification', 'Verify AND check that your PDF copy is the original', {
     public: true, params: [idParam(), queryParam('sig', { type: 'string' })], body: multipart({ file: pdf }, ['file']),
   }],
+
+  ['get', '/fraud/flags', 'fraud', 'List fraud flags, worst first (analyst). Log in as analyst1@agritrust.demo', {
+    params: [
+      queryParam('status', { type: 'string', enum: ['OPEN', 'NEW', 'IN_CASE', 'DISMISSED', 'CONFIRMED'] }),
+      queryParam('severity', { type: 'string', enum: ['LOW', 'MED', 'HIGH'] }),
+      queryParam('rule', { type: 'string', enum: ['CERT_REUSE', 'DOUBLE_DELIVERY', 'IMPOSSIBLE_TRAVEL', 'WEIGHT_ANOMALY', 'INSPECTOR_BIAS', 'MASS_BALANCE', 'ML_ANOMALY'] }),
+      queryParam('batch_id', { type: 'integer' }),
+      queryParam('limit', { type: 'integer', default: 50 }),
+      queryParam('offset', { type: 'integer', default: 0 }),
+    ],
+  }],
+  ['get', '/fraud/flags/{id}', 'fraud', 'One flag with its evidence and batches', { params: [idParam()] }],
+  ['get', '/fraud/stats', 'fraud', 'Dashboard numbers: open flags by severity and rule, daily trend'],
+  ['get', '/fraud/rules', 'fraud', 'The fraud rules, their thresholds and open flag counts'],
+  ['patch', '/fraud/rules/{code}', 'fraud', 'Turn a rule on/off or change its thresholds (admin)', {
+    params: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' }, example: 'IMPOSSIBLE_TRAVEL' }],
+    body: json(schemas.ruleUpdate, { threshold: { max_speed_kmph: 70 } }),
+  }],
+  ['post', '/fraud/scan', 'fraud', 'Run the full fraud scan now (normally a daily job)'],
+  ['get', '/fraud/report', 'fraud', 'Accuracy against the planted fraud: precision and recall per rule'],
 ];
 
 export function buildOpenApi() {

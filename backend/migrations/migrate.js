@@ -22,6 +22,18 @@ export const MIGRATIONS = [
     up: ['004_batch_code_seq.sql'],
     downSql: 'DROP SEQUENCE IF EXISTS batch_code_seq;',
   },
+  {
+    version: '0003_fraud_engine',
+    up: ['005_fraud_engine.sql'],
+    downSql: `
+      DROP FUNCTION IF EXISTS fraud_raise_flag(TEXT, severity_level, INT, JSONB, TEXT, detection_source);
+      DROP VIEW IF EXISTS fraud_candidates_cert_reuse, fraud_candidates_double_delivery,
+        fraud_candidates_impossible_travel, fraud_candidates_weight_anomaly,
+        fraud_candidates_inspector_bias, fraud_candidates_mass_balance, fraud_candidates_statistical;
+      UPDATE fraud_rules SET name = 'Statistical outlier',
+        description = 'Isolation Forest marks the shipment pattern as unusual.',
+        threshold = '{"contamination": 0.02}' WHERE code = 'ML_ANOMALY';`,
+  },
 ];
 
 async function runFiles(client, files) {

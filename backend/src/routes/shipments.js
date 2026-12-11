@@ -8,6 +8,7 @@ import { schemas } from '../schemas.js';
 import {
   AVG_SPEED_SQL, checkNotBeforeLastEvent, checkNotFuture, currentLocationId, lockBatch,
 } from '../services/batches.js';
+import { checkRealtime } from '../services/fraudEngine.js';
 
 const router = Router();
 router.use('/shipments', requireAuth);
@@ -93,7 +94,9 @@ router.post('/shipments/:id/deliver', requireRoles('TRANSPORTER'), async (req, r
         req.user.id, shipmentId]);
     await tx.query('UPDATE batches SET status = $1::batch_status WHERE id = $2',
       [toWarehouse ? 'IN_STORAGE' : 'DELIVERED', s.batch_id]);
-    return tx.one(`${SHIPMENT_SQL} WHERE s.id = $1`, [shipmentId]);
+    // Real-time fraud check: too fast for the distance? weight changed? delivered twice?
+    const fraudFlags = await checkRealtime(tx, 'shipmentDelivered', { batchId: s.batch_id });
+    return { ...(await tx.one(`${SHIPMENT_SQL} WHERE s.id = $1`, [shipmentId])), fraud_flags: fraudFlags };
   });
   res.json(shipment);
 });

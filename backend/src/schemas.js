@@ -86,4 +86,18 @@ export const schemas = {
     offset: z.coerce.number().int().min(0).default(0),
   }),
   idParam: id,
+
+  flagQuery: z.object({
+    status: z.enum(['NEW', 'IN_CASE', 'DISMISSED', 'CONFIRMED', 'OPEN']).optional(), // OPEN = NEW or IN_CASE
+    severity: z.enum(['LOW', 'MED', 'HIGH']).optional(),
+    rule: z.string().max(40).optional(),
+    batch_id: id.optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+  }),
+
+  ruleUpdate: z.object({
+    enabled: z.boolean().optional(),
+    threshold: z.record(z.string(), z.number()).optional(),
+  }).refine((b) => b.enabled !== undefined || b.threshold !== undefined, 'Send enabled and/or threshold'),
 };

@@ -67,7 +67,7 @@ async function runVerification(req, certId, sig, providedHash) {
     const openFlags = await tx.all(`
       SELECT r.name, f.severity::text AS severity
       FROM fraud_flags f JOIN fraud_rules r ON r.code = f.rule_code
-      WHERE f.status IN ('NEW', 'IN_CASE')
+      WHERE f.status IN ('NEW', 'IN_CASE') AND f.severity <> 'LOW'  -- LOW = statistical hint only, not shown to buyers
         AND (f.evidence @> $1::jsonb OR f.evidence @> $2::jsonb)`,
       [JSON.stringify({ certificate_ids: [cert.id] }), JSON.stringify({ batch_ids: [cert.batch_id] })]);
     for (const f of openFlags) warnings.push(`Open fraud alert: ${f.name} (${f.severity})`);

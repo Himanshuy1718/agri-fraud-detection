@@ -11,6 +11,7 @@ import authRoutes from './routes/auth.js';
 import batchRoutes from './routes/batches.js';
 import certificateRoutes from './routes/certificates.js';
 import farmRoutes from './routes/farms.js';
+import fraudRoutes from './routes/fraud.js';
 import healthRoutes from './routes/health.js';
 import referenceRoutes from './routes/reference.js';
 import shipmentRoutes from './routes/shipments.js';
@@ -31,7 +32,7 @@ export function createApp() {
   }));
 
   for (const routes of [healthRoutes, authRoutes, adminRoutes, referenceRoutes, farmRoutes,
-    batchRoutes, shipmentRoutes, certificateRoutes, verifyRoutes]) {
+    batchRoutes, shipmentRoutes, certificateRoutes, verifyRoutes, fraudRoutes]) {
     app.use(routes);
   }
 

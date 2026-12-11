@@ -61,8 +61,9 @@ npm install
 Create the schema and load demo data (≈500 batches with planted fraud). Re-run any time to start fresh:
 ```powershell
 npm run seed:reset
+npm run scan
 ```
-Demo accounts are listed in [backend/scripts/demo_users.md](backend/scripts/demo_users.md) (password `demo1234`); the planted fraud is in [backend/scripts/planted_fraud.json](backend/scripts/planted_fraud.json).
+`npm run scan` runs the fraud engine over the demo data and raises the flags. Demo accounts are listed in [backend/scripts/demo_users.md](backend/scripts/demo_users.md) (password `demo1234`); the planted fraud is in [backend/scripts/planted_fraud.json](backend/scripts/planted_fraud.json).
 
 Run the API (restarts automatically when you edit a file):
 ```powershell
@@ -76,6 +77,8 @@ Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) 
 | `npm start` | API (production mode) |
 | `npm run migrate` / `npm run migrate:down` | apply / roll back the database schema |
 | `npm run seed:reset` | roll back, re-apply, and load demo data |
+| `npm run scan` | fraud scan: run every rule over all data and raise flags (the daily job) |
+| `npm run evaluate` | accuracy report: precision / recall against the planted fraud |
 | `npm test` | all tests (on a separate `agri_fraud_test` database) |
 | `npm run lint` | ESLint |
 
@@ -98,6 +101,22 @@ Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) 
 | Shipments | `POST /shipments`, `POST /shipments/{id}/deliver` | Transporter |
 | Certificates | `POST /certificates/generate` (system makes the PDF with QR), `POST /certificates` (upload a PDF), `GET /certificates/{id}`, `/qr`, `/file` | Inspector |
 | Verification | `GET /verify/{id}?sig=…`, `POST /verify/{id}/file` | **Public** |
+| Fraud | `GET /fraud/flags`, `/fraud/flags/{id}`, `/fraud/stats`, `/fraud/rules`, `/fraud/report`, `POST /fraud/scan`, `PATCH /fraud/rules/{code}` | Analyst (tuning rules: Admin) |
+
+### How fraud detection works
+Each rule is a SQL **view** in [005_fraud_engine.sql](backend/migrations/sql/005_fraud_engine.sql) that lists suspicious items with a severity, a 0–100 score and evidence (the ids and numbers involved, plus a readable summary). `fraud_raise_flag()` turns them into rows in `fraud_flags`, one per problem (a unique index on open flags prevents duplicates), and skips problems an analyst already dismissed unless the evidence changes.
+
+| Rule | Catches | Severity |
+|---|---|---|
+| CERT_REUSE | the same certificate file (SHA-256) on more than one batch | HIGH |
+| DOUBLE_DELIVERY | a batch delivered or sold twice | HIGH |
+| MASS_BALANCE | a farm producing more of a crop in a year than area × max yield | HIGH |
+| IMPOSSIBLE_TRAVEL | a delivery faster than 80 km/h on average (HIGH if under half the minimum time) | MED / HIGH |
+| WEIGHT_ANOMALY | a weight change between weighings beyond the crop's limits (window function `LAG`) | MED |
+| INSPECTOR_BIAS | an inspector whose grade-A rate has a z-score above 2 | MED |
+| ML_ANOMALY | statistical outlier: shipment speed and weight change far from normal (z-score distance above 3) | LOW, not shown to buyers |
+
+The rules run **in real time** after the action that can trigger them (the API response includes `fraud_flags`), and all together in the **daily scan**. Thresholds live in `fraud_rules.threshold`, so an admin can tune them without code changes. On the demo data the engine catches all 26 planted cases with no false alarms (`npm run evaluate`). The data is synthetic and the planted fraud is clear-cut, so real-world accuracy would be lower.
 
 ### 5. Frontend
 ```powershell
@@ -153,7 +172,7 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 0: project setup (skeletons, Docker Postgres, CI)
 - [x] Phase 1: database schema, triggers, audit hash chain, RLS, seed data
 - [x] Phase 2: core backend (auth, batches, events, certificates, verification)
-- [ ] Phase 3: fraud engine
+- [x] Phase 3: fraud engine (6 rules + statistical anomaly score, real-time checks, daily scan, accuracy report)
 - [ ] Phase 4: cases & audit
 - [ ] Phase 5: frontend pages
 - [ ] Phase 6: testing

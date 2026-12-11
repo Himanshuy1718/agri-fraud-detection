@@ -22,26 +22,27 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://agri:agri@127.0.0.1:5432/agri_fraud
+      DATABASE_URL: postgresql://agri:agri@127.0.0.1:5432/agri_fraud
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-node@v5
         with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: backend/requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: ruff check .
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
       - name: Apply database migrations
-        run: python -m alembic upgrade head
+        run: npm run migrate
       - name: Seed demo data (checks the seed script still works)
-        run: python -m scripts.seed
-      - run: pytest -q
+        run: npm run seed
+      - name: Tests (on a separate, freshly created test database)
+        run: npm test
       - name: Migrations can be rolled back
-        run: python -m alembic downgrade base
+        run: npm run migrate:down
 
   frontend:
     runs-on: ubuntu-latest

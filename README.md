@@ -6,26 +6,41 @@ See [plan.md](plan.md) for the full design.
 
 ## Tech stack
 
-- **Database:** PostgreSQL 16
-- **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, Alembic
+- **Database:** PostgreSQL 16: triggers, hash-chained audit log, Row-Level Security
+- **Backend:** Node.js + Express 5 (JavaScript), node-postgres (plain SQL), Zod, JWT, bcrypt, Ed25519 signatures
 - **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS
+- **Testing:** Vitest + Supertest, GitHub Actions CI
 - **Cloud (planned):** Render (API + cron), Vercel (frontend), Neon (Postgres), AWS S3
 
 ## Project structure
 
 ```
 agri_fraud/
-├── backend/          FastAPI app (app/), tests/, Dockerfile
-├── frontend/         React + Vite app
-├── docker-compose.yml  local PostgreSQL
-├── .env.example      environment variables template
-└── plan.md           project plan
+├── backend/
+│   ├── src/
+│   │   ├── server.js        starts the HTTP server
+│   │   ├── app.js           Express app: middleware, routes, docs, error handler
+│   │   ├── config.js        settings from environment variables
+│   │   ├── db.js            connection pool + "act as this user" transactions (RLS)
+│   │   ├── schemas.js       request validation (Zod)
+│   │   ├── openapi.js       API description for /docs
+│   │   ├── middleware/      auth (JWT, roles), errors
+│   │   ├── lib/             security (bcrypt/JWT), signing (Ed25519), storage, geo
+│   │   ├── services/        shared batch queries
+│   │   └── routes/          one file per feature (auth, farms, batches, shipments, certificates, verify...)
+│   ├── migrations/          migrate.js + sql/ (schema, audit chain, security)
+│   ├── scripts/             seed.js, demo_users.md, planted_fraud.json
+│   └── tests/               db/ (database rules) and api/ (end-to-end) tests
+├── frontend/                React + Vite app
+├── docker-compose.yml       local PostgreSQL
+├── .env.example             environment variables template
+└── plan.md                  project plan
 ```
 
 ## Local setup (Windows / PowerShell)
 
 ### 1. Prerequisites
-Python 3.11+, Node.js 20+, Docker Desktop, Git.
+Node.js 20+, Docker Desktop, Git.
 
 ### 2. Environment file
 ```powershell
@@ -41,21 +56,48 @@ The database is published on host port **55432** (not 5432), because 5432/5433 a
 ### 4. Backend
 ```powershell
 cd backend
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm install
 ```
-Create the schema, then load demo data (≈500 batches with planted fraud):
+Create the schema and load demo data (≈500 batches with planted fraud). Re-run any time to start fresh:
 ```powershell
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m scripts.seed --reset
+npm run seed:reset
 ```
-Demo accounts are listed in [backend/scripts/demo_users.md](backend/scripts/demo_users.md); the planted fraud is in [backend/scripts/planted_fraud.json](backend/scripts/planted_fraud.json).
+Demo accounts are listed in [backend/scripts/demo_users.md](backend/scripts/demo_users.md) (password `demo1234`); the planted fraud is in [backend/scripts/planted_fraud.json](backend/scripts/planted_fraud.json).
 
-Run the API:
+Run the API (restarts automatically when you edit a file):
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+npm run dev
 ```
-API: http://localhost:8000 · Interactive docs: http://localhost:8000/docs · Health: http://localhost:8000/health
+Interactive docs: http://127.0.0.1:8001/docs (the root address redirects there) · Health: http://127.0.0.1:8001/health
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | API with auto-restart |
+| `npm start` | API (production mode) |
+| `npm run migrate` / `npm run migrate:down` | apply / roll back the database schema |
+| `npm run seed:reset` | roll back, re-apply, and load demo data |
+| `npm test` | all tests (on a separate `agri_fraud_test` database) |
+| `npm run lint` | ESLint |
+
+### Trying the API in the browser
+1. Open http://127.0.0.1:8001/docs.
+2. Run **POST /auth/login** with a demo account, e.g. `{"email": "inspector1@agritrust.demo", "password": "demo1234"}`.
+3. Copy `access_token` from the response, click **Authorize**, and paste it.
+4. Try `GET /certificates/{id}`: the response has a `verify_url`.
+5. Put the `id` and the `sig` value from that URL into `GET /verify/{id}`. This is the public page a buyer reaches by scanning the QR code: no login needed.
+6. Try a reused certificate (IDs in `planted_fraud.json` under `CERT_REUSE`): the result is `FLAGGED`.
+7. **Generate a real certificate:** `POST /certificates/generate` with `{"batch_id": 100, "grade": "A"}`, then open `GET /certificates/{id}/file` to see the PDF with its QR code. See [docs/sample-certificate.pdf](docs/sample-certificate.pdf).
+8. **Reuse fraud:** download that PDF and upload it with `POST /certificates` for a *different* batch: `reuse_detected` is `true`, and verifying either certificate shows `FLAGGED`.
+
+| Area | Endpoints | Who |
+|---|---|---|
+| Auth | `POST /auth/login`, `GET /auth/me` | everyone |
+| Admin | `/admin/users`, `/admin/locations` | Admin |
+| Farms | `GET/POST /farms`, `PUT /farms/{id}/crops` | Farmer (own farms) |
+| Batches | `GET/POST /batches`, `GET /batches/{id}`, `POST /batches/{id}/events` | Farmer creates; warehouse / transporter / buyer add events |
+| Shipments | `POST /shipments`, `POST /shipments/{id}/deliver` | Transporter |
+| Certificates | `POST /certificates/generate` (system makes the PDF with QR), `POST /certificates` (upload a PDF), `GET /certificates/{id}`, `/qr`, `/file` | Inspector |
+| Verification | `GET /verify/{id}?sig=…`, `POST /verify/{id}/file` | **Public** |
 
 ### 5. Frontend
 ```powershell
@@ -68,14 +110,23 @@ App: http://localhost:5173
 ### 6. Tests and lint
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check .
+npm test
+npm run lint
 ```
+Backend tests run against a separate database, `agri_fraud_test`, recreated on every run, so your demo data is never touched.
 ```powershell
 cd frontend
 npm run lint
 npm run build
 ```
+
+## How a request works
+
+1. **`requireAuth`** checks the JWT and loads the user (a deactivated user is locked out at once).
+2. **`requireRoles(...)`** checks the role (403 otherwise).
+3. **Zod** validates the input (422 otherwise).
+4. **`asUser(...)`** opens a transaction as the limited `app_user` database role and tells PostgreSQL who the user is. **Row-Level Security** then filters rows inside the database, and the **audit triggers** record who changed what.
+5. Errors (from the code or from database constraints) become clean JSON responses in `middleware/errors.js`.
 
 ## Database highlights
 
@@ -84,6 +135,7 @@ The SQL lives in readable files under [backend/migrations/sql](backend/migration
 - **[001_schema.sql](backend/migrations/sql/001_schema.sql):** 15 tables, ENUM types, CHECK constraints, partial and GIN indexes, default fraud rules
 - **[002_audit.sql](backend/migrations/sql/002_audit.sql):** tamper-evident audit log: triggers on every table, SHA-256 hash chain, append-only protection, advisory lock against concurrent forks, `audit_verify_chain()`
 - **[003_security.sql](backend/migrations/sql/003_security.sql):** `app_user` role, least-privilege grants, Row-Level Security policies, dashboard materialized view
+- **[004_batch_code_seq.sql](backend/migrations/sql/004_batch_code_seq.sql):** sequence for unique batch codes
 
 Check the audit chain at any time:
 ```powershell
@@ -92,15 +144,15 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 
 ## Troubleshooting (Windows)
 
-- **`python` doesn't work:** use `py` (the Python launcher) or the venv's `.\.venv\Scripts\python.exe`.
 - **Use `127.0.0.1`, not `localhost`, in `DATABASE_URL`:** on Windows, `localhost` tries IPv6 first and each connection can take ~20 s before falling back.
 - **"password authentication failed":** another PostgreSQL is answering on that port. Check with `Get-NetTCPConnection -LocalPort 5432` and keep using port 55432.
+- **Port 8001 already in use:** set another port for one run with `$env:PORT=8002; npm run dev`.
 
 ## Status
 
 - [x] Phase 0: project setup (skeletons, Docker Postgres, CI)
 - [x] Phase 1: database schema, triggers, audit hash chain, RLS, seed data
-- [ ] Phase 2: core backend (auth, batches, events, certificates, verification)
+- [x] Phase 2: core backend (auth, batches, events, certificates, verification)
 - [ ] Phase 3: fraud engine
 - [ ] Phase 4: cases & audit
 - [ ] Phase 5: frontend pages

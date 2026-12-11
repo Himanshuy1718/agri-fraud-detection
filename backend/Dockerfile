@@ -1,14 +1,18 @@
-FROM python:3.13-slim
+FROM node:22-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-
+ENV NODE_ENV=production
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Install only production dependencies (cached unless package files change)
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
-COPY . .
+COPY src ./src
+COPY migrations ./migrations
+COPY scripts ./scripts
 
-# Render provides $PORT; default to 8000 locally
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Run as the unprivileged "node" user, not root
+USER node
+
+# Render provides $PORT; the app defaults to 8001
+CMD ["node", "src/server.js"]

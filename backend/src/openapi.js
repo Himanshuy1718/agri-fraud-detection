@@ -1,0 +1,101 @@
+// The API description shown on /docs (Swagger UI).
+// Request-body schemas are generated from the same Zod schemas the routes use,
+// so the docs can never drift from the real validation rules.
+import { z } from 'zod';
+import { schemas } from './schemas.js';
+
+const json = (schema, example) => ({
+  required: true,
+  content: { 'application/json': { schema: z.toJSONSchema(schema, { io: 'input' }), ...(example && { example }) } },
+});
+const multipart = (properties, required) => ({
+  required: true,
+  content: { 'multipart/form-data': { schema: { type: 'object', properties, required } } },
+});
+const pdf = { type: 'string', format: 'binary', description: 'PDF file' };
+const idParam = (name = 'id') => ({ name, in: 'path', required: true, schema: { type: 'integer' } });
+const queryParam = (name, schema, description) => ({ name, in: 'query', required: false, schema, description });
+
+// [method, path, tag, summary, extras]
+const ROUTES = [
+  ['get', '/health', 'health', 'Liveness check (reports database state)', { public: true }],
+  ['post', '/auth/login', 'auth', 'Log in: returns a token. Copy access_token into Authorize.', { public: true, body: json(schemas.login, { email: 'inspector1@agritrust.demo', password: 'demo1234' }) }],
+  ['get', '/auth/me', 'auth', 'The logged-in user'],
+
+  ['get', '/admin/users', 'admin', 'List users (admin)', { params: [queryParam('role', { type: 'string' })] }],
+  ['post', '/admin/users', 'admin', 'Create a user (admin)', { body: json(schemas.userCreate) }],
+  ['patch', '/admin/users/{id}/active', 'admin', 'Activate or deactivate a user (admin)',
+    { params: [idParam()], body: json(z.object({ active: z.boolean() })) }],
+  ['post', '/admin/locations', 'admin', 'Add a warehouse, market or collection centre (admin)', { body: json(schemas.locationCreate) }],
+
+  ['get', '/locations', 'reference', 'List places', { params: [queryParam('type', { type: 'string', enum: ['FARM', 'WAREHOUSE', 'MARKET', 'COLLECTION'] })] }],
+  ['get', '/crops', 'reference', 'List crops and their limits'],
+  ['get', '/signing-key', 'reference', 'Public key that signs certificates', { public: true }],
+
+  ['get', '/farms', 'farms', 'List farms (farmers see only their own, via RLS)'],
+  ['post', '/farms', 'farms', 'Register a farm (farmer)', { body: json(schemas.farmCreate) }],
+  ['get', '/farms/{id}', 'farms', 'One farm', { params: [idParam()] }],
+  ['put', '/farms/{id}/crops', 'farms', 'Set the land (hectares) used for a crop (farmer)', { params: [idParam()], body: json(schemas.farmCrop) }],
+
+  ['get', '/batches', 'batches', 'List batches (filtered by RLS)', {
+    params: [queryParam('status', { type: 'string' }), queryParam('crop_type', { type: 'string' }),
+      queryParam('farm_id', { type: 'integer' }), queryParam('q', { type: 'string' }, 'Search batch code'),
+      queryParam('limit', { type: 'integer', default: 50 }), queryParam('offset', { type: 'integer', default: 0 })],
+  }],
+  ['post', '/batches', 'batches', 'Create a batch (farmer)', { body: json(schemas.batchCreate) }],
+  ['get', '/batches/{id}', 'batches', 'Batch details with full journey', { params: [idParam()] }],
+  ['post', '/batches/{id}/events', 'batches', 'Record an event (warehouse: STORED_IN/OUT, transporter: PICKED_UP, buyer: SOLD)',
+    { params: [idParam()], body: json(schemas.eventCreate) }],
+
+  ['get', '/shipments', 'shipments', 'List shipments (transporters see their own)', { params: [queryParam('open_only', { type: 'boolean' })] }],
+  ['post', '/shipments', 'shipments', 'Start a shipment (transporter)', { body: json(schemas.shipmentCreate) }],
+  ['post', '/shipments/{id}/deliver', 'shipments', 'Mark a shipment as arrived (transporter)', { params: [idParam()], body: json(schemas.shipmentDeliver) }],
+
+  ['post', '/certificates', 'certificates', 'Issue a certificate: upload the PDF for a batch (inspector)', {
+    body: multipart({ batch_id: { type: 'integer' }, grade: { type: 'string', enum: ['A', 'B', 'C'] },
+      valid_days: { type: 'integer', default: 180 }, file: pdf }, ['batch_id', 'grade', 'file']),
+  }],
+  ['post', '/certificates/generate', 'certificates',
+    'Issue a certificate: the system GENERATES the PDF, with the QR code printed on it (inspector). Then open file_url.',
+    { body: json(schemas.certificateIssue, { batch_id: 100, grade: 'A', valid_days: 180 }) }],
+  ['get', '/certificates', 'certificates', 'List certificates', { params: [queryParam('batch_id', { type: 'integer' }), queryParam('mine', { type: 'boolean' })] }],
+  ['get', '/certificates/{id}', 'certificates', 'One certificate (includes verify_url)', { params: [idParam()] }],
+  ['get', '/certificates/{id}/qr', 'certificates', 'QR code PNG that opens the public verify page', { params: [idParam()] }],
+  ['get', '/certificates/{id}/file', 'certificates', 'Download the certificate PDF', { params: [idParam()] }],
+
+  ['get', '/verify/{id}', 'public verification', 'Verify a certificate (what the QR code opens)',
+    { public: true, params: [idParam(), queryParam('sig', { type: 'string' }, 'Token from the QR link')] }],
+  ['post', '/verify/{id}/file', 'public verification', 'Verify AND check that your PDF copy is the original', {
+    public: true, params: [idParam(), queryParam('sig', { type: 'string' })], body: multipart({ file: pdf }, ['file']),
+  }],
+];
+
+export function buildOpenApi() {
+  const paths = {};
+  for (const [method, path, tag, summary, extra = {}] of ROUTES) {
+    paths[path] ??= {};
+    paths[path][method] = {
+      tags: [tag],
+      summary,
+      ...(extra.params && { parameters: extra.params }),
+      ...(extra.body && { requestBody: extra.body }),
+      ...(extra.public ? { security: [] } : {}),
+      responses: { 200: { description: 'OK' } },
+    };
+  }
+  return {
+    openapi: '3.0.3',
+    info: {
+      title: 'AgriTrust API',
+      version: '0.2.0',
+      description:
+        'Certificate fraud detection & investigation platform (ADBMS Project 6).\n\n'
+        + '1. Call **POST /auth/login** with a demo account, e.g. `inspector1@agritrust.demo` / `demo1234`.\n'
+        + '2. Copy `access_token`, click **Authorize**, paste it.\n'
+        + '3. Try the other endpoints.',
+    },
+    components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+    security: [{ bearerAuth: [] }],
+    paths,
+  };
+}

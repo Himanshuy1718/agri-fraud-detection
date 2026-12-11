@@ -61,12 +61,14 @@ Certified produce (organic, Grade A, pesticide-free) sells for more, which makes
 | Layer | Choice | Why |
 |---|---|---|
 | Database | **PostgreSQL 16** | Course requirement; JSONB, triggers, RLS, window functions |
-| Backend | **Python 3.11 + FastAPI** | Fast to build, auto API docs, easy ML (scikit-learn) |
-| ORM / migrations | SQLAlchemy 2 + Alembic (raw SQL for triggers/RLS) | Versioned schema |
-| Auth | JWT (access token) + bcrypt password hashing | Simple, stateless |
-| Crypto | `hashlib` SHA-256, Ed25519 signatures (`cryptography`) | Certificate integrity |
-| QR | `qrcode` (Python) | QR generation |
-| ML (optional layer) | scikit-learn IsolationForest, z-score | Anomaly scoring |
+| Backend | **Node.js + Express 5 (JavaScript)** | Widely used, matches the resume, simple middleware model |
+| DB access / migrations | node-postgres (`pg`) with plain SQL + a small migration runner over `.sql` files | Every query visible for the viva; triggers/RLS stay in SQL |
+| Validation | Zod | Rejects bad input (422) before any SQL runs; also generates the API docs |
+| Auth | JWT (`jsonwebtoken`) + bcrypt password hashing | Simple, stateless |
+| Crypto | Node `crypto`: SHA-256 fingerprints, Ed25519 signatures | Certificate integrity |
+| QR / uploads | `qrcode`, `multer` | QR generation, PDF upload |
+| Anomaly scoring | Statistical (z-scores, done in SQL window functions + JS) | "Anomaly detection" without a separate ML stack |
+| Tests | Vitest + Supertest | Database rules and end-to-end API tests |
 | Frontend | **React + Vite + TypeScript**, Tailwind CSS | Fast UI development |
 | Charts | Recharts | Dashboard |
 | Graph/timeline | Custom timeline component | Evidence view |
@@ -84,7 +86,7 @@ Certified produce (organic, Grade A, pesticide-free) sells for more, which makes
 
 ```
           ┌──────────────┐        ┌──────────────────────┐
- Users ──►│ React (Vercel)│──API──►│ FastAPI (Render)     │
+ Users ──►│ React (Vercel)│──API──►│ Express (Render)     │
           └──────────────┘        │  ├─ Auth / RBAC       │
   Buyer ──► /verify/:id (public)  │  ├─ Certificates      │──► S3 (PDFs, private)
                                   │  ├─ Events/Shipments  │
@@ -180,7 +182,7 @@ audit_logs         (id BIGSERIAL, actor_id, action, entity_type, entity_id,
 | `WEIGHT_ANOMALY` | Abnormal weight change | Change between consecutive events outside the crop's `[−max_loss%, +max_gain%]` | MED |
 | `INSPECTOR_BIAS` | Suspicious grading | Inspector with ≥ 20 certs whose %Grade-A has z-score > 2 vs. all inspectors | MED |
 | `MASS_BALANCE` | Sold more than possible | Farm's total certified output > `acreage × max_yield` for that crop | HIGH |
-| `ML_ANOMALY` (optional) | Statistical outlier | IsolationForest on (transit time/km, weight change %, events count) | LOW/MED |
+| `ML_ANOMALY` (optional) | Statistical outlier | z-score anomaly score on (km/h, weight change %, events count) compared with similar shipments | LOW/MED |
 
 **Score (0–100):** each rule produces a base score by severity (HIGH 80, MED 50, LOW 25) and adds points for how far past the threshold the value is, capped at 100.
 
@@ -283,7 +285,7 @@ Flag (NEW) ──► Case OPEN ──► ASSIGNED (to analyst) ──► INVESTI
 
 ## 13. Seed / Demo Data
 
-A script (`scripts/seed.py`) generates realistic synthetic data:
+A script (`backend/scripts/seed.js`) generates realistic synthetic data:
 - ~10 farms, ~5 warehouses, ~8 markets with real Indian city coordinates
 - ~500 batches, ~3,000 events, ~400 certificates
 - **Planted fraud** (known ground truth, used to measure detection):
@@ -304,20 +306,19 @@ agri_fraud/
 ├── docker-compose.yml
 ├── .github/workflows/ci.yml
 ├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── core/        (config, security, s3, crypto)
-│   │   ├── models/      (SQLAlchemy)
-│   │   ├── schemas/     (Pydantic)
-│   │   ├── routers/     (auth, batches, certificates, verify, flags, cases, audit, admin)
-│   │   ├── fraud/       (rules/*.py, scoring.py, ml.py, engine.py)
-│   │   └── jobs/        (daily_scan.py)
-│   ├── migrations/      (Alembic + raw SQL: triggers, RLS, views)
-│   ├── tests/
+│   ├── src/
+│   │   ├── server.js, app.js, config.js, db.js, schemas.js
+│   │   ├── middleware/  (auth, errors)
+│   │   ├── lib/         (security, signing, storage, geo)
+│   │   ├── routes/      (auth, farms, batches, shipments, certificates, verify, flags, cases, audit, admin)
+│   │   ├── fraud/       (rules/*.js, scoring.js, engine.js)
+│   │   └── jobs/        (dailyScan.js)
+│   ├── migrations/      (migrate.js + sql/: schema, triggers, RLS, views)
+│   ├── scripts/         (seed.js, demo_users.md, planted_fraud.json)
+│   ├── tests/           (db/, api/)
 │   └── Dockerfile
 ├── frontend/
 │   └── src/ (pages, components, api, auth)
-├── scripts/ (seed.py, demo_users.md)
 └── docs/ (er-diagram.png, architecture.png, report.md, screenshots/)
 ```
 
@@ -327,7 +328,7 @@ agri_fraud/
 
 | Phase | Deliverables | Est. effort |
 |---|---|---|
-| **0. Setup** | Repo, Docker Postgres, FastAPI + React skeletons, CI | 0.5 day |
+| **0. Setup** | Repo, Docker Postgres, Express + React skeletons, CI | 0.5 day |
 | **1. Database** | Schema, constraints, indexes, audit trigger + hash chain, RLS, seed script | 1 day |
 | **2. Core backend** | Auth/RBAC, farms, batches, events, shipments, certificates (hash, sign, S3, QR), verify | 1.5 days |
 | **3. Fraud engine** | 6 rules, scoring, dedupe, real-time hooks, daily scan, optional ML | 1 day |
@@ -380,15 +381,15 @@ agri_fraud/
 
 - [ ] Submission deadline
 - [ ] Solo or team (if team, split by phase/module)
-- [ ] Stack confirmed (FastAPI + React + PostgreSQL)
+- [x] Stack confirmed: Node.js + Express (JavaScript) + React + PostgreSQL (switched from FastAPI to match the resume)
 - [ ] AWS S3 available, or use Supabase Storage / R2 instead
 - [ ] Extra deliverables required by the professor (report, PPT, ER diagram format)
-- [ ] Include optional ML layer (IsolationForest)
+- [ ] Include optional anomaly-score layer (z-scores)
 
 ---
 
 ## 20. Prerequisites Checklist
 
-**Local software:** Python 3.11+, Node.js 20+, Docker Desktop (or PostgreSQL 16), Git.
+**Local software:** Node.js 20+, Docker Desktop (or PostgreSQL 16), Git.
 
 **Accounts (free tiers):** GitHub, Neon or Supabase, AWS (S3), Render, Vercel, optional Sentry + Resend.

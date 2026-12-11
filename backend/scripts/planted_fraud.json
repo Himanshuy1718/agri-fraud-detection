@@ -1,185 +1,185 @@
 {
   "CERT_REUSE": [
     {
-      "cert_hash": "db1ef19b6651ffb8e601963078bc53a3abe90e91b76840687fbe2347e57204c6",
+      "cert_hash": "4ccd5d38c0546a4becab0771e9ce365bd1211ea70d497b63557ac9d2a9fbe9dd",
       "batch_ids": [
-        18,
-        48
+        "130",
+        "37"
       ],
       "batch_codes": [
-        "AGR-2026-00018",
-        "AGR-2026-00048"
+        "AGR-2026-00130",
+        "AGR-2026-00037"
       ],
       "certificate_ids": [
-        17,
-        406
+        "94",
+        "379"
       ]
     },
     {
-      "cert_hash": "bab03f70c0c905a945da6324bcb7acc15cde4817b05c4e05e421ae2e030c48e1",
+      "cert_hash": "a45836fd3ec0dcf1f717d647e931bba17c31c94663c9553018d7ce4301afbf98",
       "batch_ids": [
-        132,
-        65
+        "234",
+        "128"
       ],
       "batch_codes": [
-        "AGR-2026-00132",
-        "AGR-2026-00065"
+        "AGR-2026-00234",
+        "AGR-2026-00128"
       ],
       "certificate_ids": [
-        102,
-        407
+        "182",
+        "380"
       ]
     },
     {
-      "cert_hash": "a4ac89e66ea53fc972a6f3ef6b10c50c666e2331bae7ccfcdf8ee9c3905441a4",
+      "cert_hash": "1dc1747939a0406e6ad2075236b87cd0b25392d81ff4ef672865872a88d0cf0d",
       "batch_ids": [
-        141,
-        186
+        "273",
+        "174"
       ],
       "batch_codes": [
-        "AGR-2026-00141",
-        "AGR-2026-00186"
+        "AGR-2026-00273",
+        "AGR-2026-00174"
       ],
       "certificate_ids": [
-        108,
-        408
+        "210",
+        "381"
       ]
     },
     {
-      "cert_hash": "eb071514f8706c9cce0f98dd8793b72f7fbbfecdd97749f2d243e66f8d71e1ea",
+      "cert_hash": "646585182bd9a7309040d0b56a077766354cfe611e3f25e6ed99c99a8cdd32d2",
       "batch_ids": [
-        159,
-        232
+        "339",
+        "267"
       ],
       "batch_codes": [
-        "AGR-2026-00159",
-        "AGR-2026-00232"
+        "AGR-2026-00339",
+        "AGR-2026-00267"
       ],
       "certificate_ids": [
-        123,
-        409
+        "254",
+        "382"
       ]
     },
     {
-      "cert_hash": "d3be73949726a0becaa7d9228752293d77a1b288b70edcecdd67cd509dbd5b97",
+      "cert_hash": "5f1e1afea1d85197a70082c3f011d34205e46b7e196a446207d04601db1ffa12",
       "batch_ids": [
-        239,
-        433
+        "372",
+        "311"
       ],
       "batch_codes": [
-        "AGR-2026-00239",
-        "AGR-2026-00433"
+        "AGR-2026-00372",
+        "AGR-2026-00311"
       ],
       "certificate_ids": [
-        188,
-        410
+        "282",
+        "383"
       ]
     }
   ],
   "DOUBLE_DELIVERY": [
     {
-      "batch_id": 346,
-      "batch_code": "AGR-2026-00346"
+      "batch_id": "21",
+      "batch_code": "AGR-2026-00021"
     },
     {
-      "batch_id": 390,
-      "batch_code": "AGR-2026-00390"
+      "batch_id": "304",
+      "batch_code": "AGR-2026-00304"
     },
     {
-      "batch_id": 399,
-      "batch_code": "AGR-2026-00399"
+      "batch_id": "335",
+      "batch_code": "AGR-2026-00335"
     },
     {
-      "batch_id": 439,
-      "batch_code": "AGR-2026-00439"
+      "batch_id": "370",
+      "batch_code": "AGR-2026-00370"
     }
   ],
   "IMPOSSIBLE_TRAVEL": [
     {
-      "batch_id": 195,
-      "batch_code": "AGR-2026-00195",
-      "shipment_id": 303,
+      "batch_id": "25",
+      "batch_code": "AGR-2026-00025",
+      "shipment_id": "40",
+      "distance_km": 2126.2
+    },
+    {
+      "batch_id": "90",
+      "batch_code": "AGR-2026-00090",
+      "shipment_id": "145",
       "distance_km": 2048.51
     },
     {
-      "batch_id": 287,
-      "batch_code": "AGR-2026-00287",
-      "shipment_id": 448,
-      "distance_km": 1668.95
+      "batch_id": "120",
+      "batch_code": "AGR-2026-00120",
+      "shipment_id": "193",
+      "distance_km": 2254.6
     },
     {
-      "batch_id": 288,
-      "batch_code": "AGR-2026-00288",
-      "shipment_id": 450,
+      "batch_id": "162",
+      "batch_code": "AGR-2026-00162",
+      "shipment_id": "260",
+      "distance_km": 1664.02
+    },
+    {
+      "batch_id": "183",
+      "batch_code": "AGR-2026-00183",
+      "shipment_id": "295",
+      "distance_km": 2319.27
+    },
+    {
+      "batch_id": "442",
+      "batch_code": "AGR-2026-00442",
+      "shipment_id": "718",
       "distance_km": 2048.51
-    },
-    {
-      "batch_id": 402,
-      "batch_code": "AGR-2026-00402",
-      "shipment_id": 630,
-      "distance_km": 2060.59
-    },
-    {
-      "batch_id": 411,
-      "batch_code": "AGR-2026-00411",
-      "shipment_id": 645,
-      "distance_km": 2439.97
-    },
-    {
-      "batch_id": 436,
-      "batch_code": "AGR-2026-00436",
-      "shipment_id": 681,
-      "distance_km": 2641.6
     }
   ],
   "WEIGHT_ANOMALY": [
     {
-      "batch_id": 24,
-      "batch_code": "AGR-2026-00024"
+      "batch_id": "134",
+      "batch_code": "AGR-2026-00134"
     },
     {
-      "batch_id": 57,
-      "batch_code": "AGR-2026-00057"
+      "batch_id": "146",
+      "batch_code": "AGR-2026-00146"
     },
     {
-      "batch_id": 117,
-      "batch_code": "AGR-2026-00117"
+      "batch_id": "179",
+      "batch_code": "AGR-2026-00179"
     },
     {
-      "batch_id": 225,
-      "batch_code": "AGR-2026-00225"
+      "batch_id": "275",
+      "batch_code": "AGR-2026-00275"
     },
     {
-      "batch_id": 233,
-      "batch_code": "AGR-2026-00233"
+      "batch_id": "284",
+      "batch_code": "AGR-2026-00284"
     },
     {
-      "batch_id": 289,
-      "batch_code": "AGR-2026-00289"
+      "batch_id": "292",
+      "batch_code": "AGR-2026-00292"
     },
     {
-      "batch_id": 382,
-      "batch_code": "AGR-2026-00382"
+      "batch_id": "298",
+      "batch_code": "AGR-2026-00298"
     },
     {
-      "batch_id": 404,
-      "batch_code": "AGR-2026-00404"
+      "batch_id": "386",
+      "batch_code": "AGR-2026-00386"
     }
   ],
   "INSPECTOR_BIAS": [
     {
-      "inspector_id": 13,
+      "inspector_id": "13",
       "email": "inspector10@agritrust.demo"
     }
   ],
   "MASS_BALANCE": [
     {
-      "farm_id": 9,
+      "farm_id": "9",
       "farm": "Raipur Rice Plot",
       "crop_type": "rice"
     },
     {
-      "farm_id": 10,
+      "farm_id": "10",
       "farm": "Sangli Tomato Plot",
       "crop_type": "tomato"
     }

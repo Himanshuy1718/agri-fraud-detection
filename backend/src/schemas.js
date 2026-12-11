@@ -1,0 +1,89 @@
+// Request validation with Zod: bad input is rejected (422) before any SQL runs.
+// The same schemas also generate the request-body docs on /docs.
+import { z } from 'zod';
+
+const role = z.enum(['FARMER', 'WAREHOUSE', 'INSPECTOR', 'TRANSPORTER', 'BUYER', 'ANALYST', 'ADMIN']);
+const weight = z.number().positive().max(1_000_000);
+const id = z.coerce.number().int().positive();
+const lat = z.number().min(-90).max(90);
+const lon = z.number().min(-180).max(180);
+const when = z.iso.datetime({ offset: true }).transform((s) => new Date(s));
+
+export const schemas = {
+  login: z.object({
+    email: z.email(),
+    password: z.string().min(1).max(200),
+  }),
+
+  userCreate: z.object({
+    name: z.string().trim().min(1).max(100),
+    email: z.email(),
+    password: z.string().min(8).max(200),
+    role,
+  }),
+
+  locationCreate: z.object({
+    name: z.string().trim().min(1).max(150),
+    type: z.enum(['WAREHOUSE', 'MARKET', 'COLLECTION']),
+    lat,
+    lon,
+    managed_by: id.nullish(),
+  }),
+
+  farmCreate: z.object({
+    name: z.string().trim().min(1).max(150),
+    lat,
+    lon,
+    acreage_ha: z.number().positive().max(100_000),
+  }),
+
+  farmCrop: z.object({
+    crop_type: z.string().trim().min(1).max(50),
+    area_ha: z.number().positive().max(100_000),
+  }),
+
+  batchCreate: z.object({
+    farm_id: id,
+    crop_type: z.string().trim().min(1).max(50),
+    initial_weight_kg: weight,
+    harvest_date: z.iso.date(),
+  }),
+
+  eventCreate: z.object({
+    event_type: z.enum(['STORED_IN', 'STORED_OUT', 'PICKED_UP', 'SOLD']),
+    location_id: id,
+    weight_kg: weight.nullish(),
+    event_time: when.nullish(), // default: now
+    note: z.string().max(500).nullish(),
+  }),
+
+  shipmentCreate: z.object({
+    batch_id: id,
+    to_location_id: id,
+    from_location_id: id.nullish(), // default: where the batch currently is
+    weight_kg: weight,
+    shipped_at: when.nullish(), // default: now
+  }),
+
+  shipmentDeliver: z.object({
+    weight_kg: weight,
+    delivered_at: when.nullish(), // default: now
+  }),
+
+  certificateIssue: z.object({
+    batch_id: id,
+    grade: z.enum(['A', 'B', 'C']),
+    valid_days: z.coerce.number().int().min(1).max(730).default(180),
+  }),
+
+  // Query strings (always arrive as text)
+  batchQuery: z.object({
+    status: z.enum(['CREATED', 'IN_STORAGE', 'IN_TRANSIT', 'DELIVERED', 'SOLD', 'FLAGGED']).optional(),
+    crop_type: z.string().max(50).optional(),
+    farm_id: id.optional(),
+    q: z.string().max(50).optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+  }),
+  idParam: id,
+};

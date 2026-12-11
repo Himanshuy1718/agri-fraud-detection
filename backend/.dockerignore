@@ -1,0 +1,8 @@
+node_modules
+.venv
+uploads
+keys
+tests
+coverage
+.env
+*.log

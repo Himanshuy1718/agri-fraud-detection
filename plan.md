@@ -69,7 +69,7 @@ Certified produce (organic, Grade A, pesticide-free) sells for more, which makes
 | QR / uploads | `qrcode`, `multer` | QR generation, PDF upload |
 | Anomaly scoring | Statistical (z-scores, done in SQL window functions + JS) | "Anomaly detection" without a separate ML stack |
 | Tests | Vitest + Supertest | Database rules and end-to-end API tests |
-| Frontend | **React + Vite + TypeScript**, Tailwind CSS | Fast UI development |
+| Frontend | **React + Vite (JavaScript)**, Tailwind CSS | Fast UI development; same language as the backend |
 | Charts | Recharts | Dashboard |
 | Graph/timeline | Custom timeline component | Evidence view |
 | QR scanning | `html5-qrcode` | Scan from phone camera |

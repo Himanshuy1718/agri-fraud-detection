@@ -100,6 +100,7 @@ const ROUTES = [
       queryParam('offset', { type: 'integer', default: 0 }),
     ],
   }],
+  ['get', '/cases/analysts', 'cases', 'Analysts a case can be assigned to'],
   ['get', '/cases/{id}', 'cases', 'Case file: evidence, batch journeys (suspicious events marked), certificates, notes, history', { params: [idParam()] }],
   ['patch', '/cases/{id}', 'cases', 'Assign or reassign the case to an analyst', {
     params: [idParam()], body: json(schemas.caseAssign, { assigned_to: 3 }),

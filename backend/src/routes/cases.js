@@ -70,6 +70,12 @@ router.get('/cases', async (req, res) => {
   res.json(result);
 });
 
+// Who a case can be assigned to (defined before /cases/:id so "analysts" is not read as an id)
+router.get('/cases/analysts', async (req, res) => {
+  res.json(await asUser(identity(req), (tx) => tx.all(
+    `SELECT id, name, role FROM users WHERE is_active AND role IN ('ANALYST', 'ADMIN') ORDER BY role DESC, name`)));
+});
+
 // Everything an analyst needs to investigate: evidence, batches with their journey (suspicious
 // events marked), certificates, notes, and the case's history from the audit log
 router.get('/cases/:id', async (req, res) => {

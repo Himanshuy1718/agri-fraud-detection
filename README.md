@@ -8,7 +8,7 @@ See [plan.md](plan.md) for the full design.
 
 - **Database:** PostgreSQL 16: triggers, hash-chained audit log, Row-Level Security
 - **Backend:** Node.js + Express 5 (JavaScript), node-postgres (plain SQL), Zod, JWT, bcrypt, Ed25519 signatures
-- **Frontend:** React 18 + TypeScript, Vite, Tailwind CSS
+- **Frontend:** React 18 (JavaScript), React Router, Vite, Tailwind CSS, jsQR (QR scanning)
 - **Testing:** Vitest + Supertest, GitHub Actions CI
 - **Cloud (planned):** Render (API + cron), Vercel (frontend), Neon (Postgres), AWS S3
 
@@ -138,7 +138,22 @@ cd frontend
 npm install
 npm run dev
 ```
-App: http://localhost:5173
+App: http://localhost:5173 (the API must be running on port 8001). The login page has one-click demo accounts for every role.
+
+| Page | Who | What it does |
+|---|---|---|
+| `/verify`, `/verify/{id}` | **public** | Scan a QR code (camera or image) or paste the link: VALID / FLAGGED / INVALID, checks, batch journey, PDF check |
+| `/farmer` | farmer | Register farms, declare land per crop, record harvests as batches |
+| `/inspector` | inspector | Issue certificates (generated PDF with QR, or upload), open PDF and QR |
+| `/transporter` | transporter | Start shipments and record deliveries (distance and speed calculated) |
+| `/warehouse` | warehouse | Weigh batches in and out of storage |
+| `/buyer` | buyer | Verify, then record the purchase |
+| `/batches/{id}` | logged in | Batch details, journey, shipments, certificates (and flags for analysts) |
+| `/fraud` | analyst | Dashboard: open flags by severity and rule, daily trend, flag list with filters, run a scan |
+| `/cases`, `/cases/{id}` | analyst | Case file: evidence, journeys with suspicious steps in red, notes, assignment, decision |
+| `/admin/audit`, `/admin/rules`, `/admin/users` | admin | Audit log with tamper check, rule thresholds, accounts |
+
+When an action triggers a fraud rule (for example reusing a certificate file), the page shows the alert straight away.
 
 ### 6. Tests and lint
 ```powershell
@@ -188,7 +203,7 @@ docker exec agri_fraud_db psql -U agri -d agri_fraud -c "SELECT * FROM audit_ver
 - [x] Phase 2: core backend (auth, batches, events, certificates, verification)
 - [x] Phase 3: fraud engine (6 rules + statistical anomaly score, real-time checks, daily scan, accuracy report)
 - [x] Phase 4: cases & audit (investigation workflow, decisions, audit log viewer and chain check)
-- [ ] Phase 5: frontend pages
+- [x] Phase 5: frontend pages (all roles, public QR verify page, fraud dashboard, case investigation, audit log)
 - [ ] Phase 6: testing
 - [ ] Phase 7: deployment
 - [ ] Phase 8: docs & demo
